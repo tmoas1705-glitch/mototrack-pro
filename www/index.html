@@ -122,7 +122,7 @@
       <div><b>Petrol rate (Pakistan):</b> Rs <span id="snapRate">315</span>/L</div>
       <div class="log-meta" id="snapDate"></div>
       <div class="row" style="margin-top:8px;">
-        <input type="number" id="newRateInput" step="0.01" placeholder="Naya rate (PKR/L)" style="margin-bottom:0;" />
+        <input type="text" inputmode="decimal" id="newRateInput" placeholder="Naya rate (PKR/L)" style="margin-bottom:0;" />
         <button class="btn btn-success btn-sm" onclick="saveNewRate()">Update Rate</button>
       </div>
       <div style="margin-top:8px;display:flex;gap:8px;">
@@ -137,7 +137,7 @@
       <option value="relief_only">Relief-Only (0 Own Paid)</option>
     </select>
     <div class="row">
-      <div><label>Fuel Rate (PKR / Liter)</label><input type="number" id="fuelRateInput" step="0.01" value="315" oninput="previewFuelCalc()" /></div>
+      <div><label>Fuel Rate (PKR / Liter)</label><input type="text" inputmode="decimal" id="fuelRateInput" value="315" oninput="rateTyped(); previewFuelCalc()" /></div>
       <div><label>Odometer at Refill (km)</label><input type="number" id="fuelMeterInput" step="0.01" /></div>
     </div>
     <label>Date &amp; Time</label>
@@ -161,10 +161,19 @@
   <div class="card" id="latestSlipCard" style="display:none;">
     <div class="card-title"><span>Generated Fuel Slip</span></div>
     <div class="slip-box" id="latestSlipContent"></div>
+    <button class="btn btn-success btn-sm" style="margin-top:10px;" onclick="shareSlip(state.fuels[0] && state.fuels[0].id)">Share This Slip</button>
   </div>
 </div>
 
 <div id="tab-logs" class="section">
+  <div class="card">
+    <div class="card-title"><span>Statement Preview</span></div>
+    <pre id="stmtView" style="white-space:pre-wrap;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.5;background:#090f1d;border:1px solid #334155;border-radius:12px;padding:12px;max-height:340px;overflow:auto;margin-bottom:10px;"></pre>
+    <div class="row">
+      <button class="btn btn-success btn-sm" onclick="shareStatement()">Share Statement</button>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV()">Share CSV File</button>
+    </div>
+  </div>
   <div class="card">
     <div class="card-title"><span>Summary &amp; Export</span><button class="btn btn-primary btn-sm" style="width:auto;" onclick="exportCSV()">Export CSV</button></div>
     <div class="stats-grid">
@@ -197,6 +206,9 @@ const STORAGE_KEY = 'mototrack_pro_v1';
 const defaultState = { bikeNo:'KOC-7715', slipPrefix:'KOC', mileage:40, defaultRate:315, rateValue:315, rateDay:'2026-12-09', currentMeter:1, activeTrip:null, trips:[], fuels:[] };
 let state = loadState();
 let gpsWatchId = null;
+let rateEdited = false;
+function rateTyped() { rateEdited = true; }
+const APP_VERSION = 'v3';
 const $ = id => document.getElementById(id);
 
 function loadState() {
@@ -357,6 +369,7 @@ function saveNewRate() {
   state.rateDay = todayStr();
   state.defaultRate = v;
   $('fuelRateInput').value = v;
+  rateEdited = false;
   $('newRateInput').value = '';
   persistState(); renderAll();
 }
@@ -377,7 +390,7 @@ async function fetchLiveRate(silent) {
       const v = m ? parseFloat(m[1]) : NaN;
       if (v >= 150 && v <= 700) {
         state.rateValue = v; state.rateDay = todayStr(); state.defaultRate = v;
-        $('fuelRateInput').value = v;
+        if (!silent || !rateEdited) { $('fuelRateInput').value = v; rateEdited = false; }
         persistState(); renderAll();
         $('rateNote').textContent = 'Live rate mil gaya: Rs ' + v.toFixed(2) + ' (' + new URL(s.url).hostname + ')';
         return true;
@@ -391,6 +404,7 @@ async function fetchLiveRate(silent) {
 
 async function refreshRate() {
   await fetchLiveRate(false);
+  rateEdited = false;
   $('fuelRateInput').value = state.rateValue;
   previewFuelCalc();
 }
@@ -511,6 +525,87 @@ function resetAllData() {
   persistState(); renderAll();
 }
 
+const _plugins = {};
+function plugin(name) {
+  if (!_plugins[name]) _plugins[name] = Capacitor.registerPlugin(name);
+  return _plugins[name];
+}
+function isNative() {
+  return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+}
+
+async function shareText(title, text) {
+  try {
+    if (isNative()) { await plugin('Share').share({ title, text, dialogTitle: 'Share' }); return; }
+    if (navigator.share) { await navigator.share({ title, text }); return; }
+    throw new Error('no share');
+  } catch (e) {
+    if (e && /cancel/i.test(String(e.message || e))) return;
+    try { await navigator.clipboard.writeText(text); alert('Text copy ho gaya. WhatsApp mein paste karke bhej dein.'); }
+    catch (e2) { alert('Share nahi ho saka.'); }
+  }
+}
+
+function slipText(f) {
+  return [
+    'MOTOTRACK PRO FUEL SLIP',
+    f.slipId + ' | ' + f.bikeNo,
+    'Date: ' + f.date,
+    'Mode: ' + f.mode,
+    'Odometer: ' + f.meter.toFixed(2) + ' km',
+    'Fuel Rate: ' + f.rate.toFixed(2) + ' PKR/L',
+    'Own Paid: ' + f.own.toFixed(2) + ' PKR',
+    'Relief: ' + f.relief.toFixed(2) + ' PKR',
+    'Total Value: ' + f.total.toFixed(2) + ' PKR',
+    'Liters: ' + f.liters.toFixed(2) + ' L',
+    'Eff. Own Cost: ' + f.effOwnCost.toFixed(2) + ' PKR/L'
+  ].join('\n');
+}
+
+function shareSlip(id) {
+  const f = state.fuels.find(x => x.id === id);
+  if (!f) return alert('Pehle fuel entry save karein.');
+  shareText('Fuel Slip ' + f.slipId, slipText(f));
+}
+
+function buildStatementText() {
+  const L = [];
+  const dist = state.trips.reduce((s, t) => s + t.distance, 0);
+  const liters = state.fuels.reduce((s, f) => s + f.liters, 0);
+  const own = state.fuels.reduce((s, f) => s + f.own, 0);
+  const relief = state.fuels.reduce((s, f) => s + f.relief, 0);
+  L.push('MOTOTRACK PRO STATEMENT');
+  L.push(state.bikeNo + ' | ' + new Date().toLocaleString());
+  L.push('--------------------------------');
+  L.push('Current Meter: ' + state.currentMeter.toFixed(2) + ' km');
+  L.push('Total Distance: ' + dist.toFixed(2) + ' km');
+  L.push('Total Fuel: ' + liters.toFixed(2) + ' L');
+  L.push('Own Paid: ' + own.toFixed(0) + ' PKR');
+  L.push('Relief: ' + relief.toFixed(0) + ' PKR');
+  L.push('Eff. Own Cost: ' + (liters > 0 ? own / liters : 0).toFixed(2) + ' PKR/L');
+  L.push('');
+  L.push('FUEL SLIPS (' + state.fuels.length + ')');
+  state.fuels.slice().reverse().forEach(f => {
+    L.push(f.slipId + ' | ' + f.date);
+    L.push('  ' + f.liters.toFixed(2) + ' L @ ' + f.rate.toFixed(2) + ' = ' + f.total.toFixed(0) + ' PKR (Own ' + f.own.toFixed(0) + ', Relief ' + f.relief.toFixed(0) + ') | Meter ' + f.meter.toFixed(2));
+  });
+  L.push('');
+  L.push('TRIPS / METER (' + state.trips.length + ')');
+  state.trips.slice().reverse().forEach(t => {
+    L.push(t.date + ' | ' + t.distance.toFixed(2) + ' km (' + t.startMeter + ' to ' + t.endMeter + ') ' + t.type);
+  });
+  return L.join('\n');
+}
+
+function shareStatement() {
+  shareText('MotoTrack Statement ' + state.bikeNo, buildStatementText());
+}
+
+async function shareFileNative(name, content) {
+  const r = await plugin('Filesystem').writeFile({ path: name, data: content, directory: 'CACHE', encoding: 'utf8' });
+  await plugin('Share').share({ title: name, url: r.uri, dialogTitle: 'Share' });
+}
+
 function exportCSV() {
   let csv = 'RecordType,SlipID_or_Type,Date,Bike,MeterStart_or_Refill,MeterEnd,Distance_km,Rate_PKR,Own_PKR,Relief_PKR,Total_PKR,Liters,EffOwnCost_PKR_L\n';
   state.fuels.forEach(f => {
@@ -519,6 +614,10 @@ function exportCSV() {
   state.trips.forEach(t => {
     csv += `TRIP,"${t.type}","${t.date}","${state.bikeNo}",${t.startMeter},${t.endMeter},${t.distance},,,,,${t.fuelUsed},\n`;
   });
+  if (isNative()) {
+    shareFileNative(`${state.bikeNo}_MotoTrack_Statement.csv`, csv).catch(e => { if (!/cancel/i.test(String(e.message || e))) alert('CSV share nahi ho saka: ' + (e.message || e)); });
+    return;
+  }
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -540,7 +639,7 @@ function renderTripState() {
 }
 
 function renderAll() {
-  $('bikeHeader').textContent = `${state.bikeNo} • ${state.mileage} km/L`;
+  $('bikeHeader').textContent = `${state.bikeNo} • ${state.mileage} km/L • ${APP_VERSION}`;
   $('headerMeterBadge').textContent = `${state.currentMeter.toFixed(2)} km`;
   $('currentMeterDisplay').textContent = `${state.currentMeter.toFixed(2)} km`;
   $('fuelMeterInput').value = state.currentMeter.toFixed(2);
@@ -563,6 +662,7 @@ function renderAll() {
     <div class="log-item">
       <div class="log-top"><span>${f.slipId} • ${f.liters.toFixed(2)} L (${f.total.toFixed(0)} PKR)</span><span class="pill ${f.own === 0 ? 'pill-relief' : 'pill-own'}">${f.mode}</span></div>
       <div class="log-meta">${f.date} • Own: ${f.own} | Relief: ${f.relief} | Eff: ${f.effOwnCost} PKR/L • Meter: ${f.meter} km</div>
+      <button class="btn btn-outline btn-sm" style="margin-top:6px;width:auto;" onclick="shareSlip(${f.id})">Share Slip</button>
     </div>`).join('') : '<p class="log-meta">No fuel entries yet.</p>';
 
   $('tripLogsList').innerHTML = state.trips.length ? state.trips.map(t => `
@@ -576,6 +676,7 @@ function renderAll() {
   $('cfgMileage').value = state.mileage;
   $('cfgRate').value = state.defaultRate;
   renderRate();
+  $('stmtView').textContent = buildStatementText();
   renderTripState();
   previewFuelCalc();
 }
