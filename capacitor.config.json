@@ -1,0 +1,6 @@
+{
+  "appId": "com.mototrack.pro",
+  "appName": "MotoTrack Pro",
+  "webDir": "www",
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}
