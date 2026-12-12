@@ -140,6 +140,9 @@
       <div><label>Fuel Rate (PKR / Liter)</label><input type="number" id="fuelRateInput" step="0.01" value="315" oninput="previewFuelCalc()" /></div>
       <div><label>Odometer at Refill (km)</label><input type="number" id="fuelMeterInput" step="0.01" /></div>
     </div>
+    <label>Date &amp; Time</label>
+    <input type="datetime-local" id="fuelDateInput" />
+
     <div id="ownPaidGroup">
       <label>Own Paid Amount (PKR)</label>
       <input type="number" id="ownAmountInput" step="1" min="0" placeholder="e.g. 1000" oninput="previewFuelCalc()" />
@@ -438,7 +441,14 @@ function generateSlipId() {
   return `${state.slipPrefix}-${seq}/${yy}`;
 }
 
+function nowLocalInput() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+
 function saveFuelEntry() {
+  const dv = $('fuelDateInput').value;
   const mode = $('fuelMode').value;
   const rate = parseFloat($('fuelRateInput').value);
   const meter = parseFloat($('fuelMeterInput').value) || state.currentMeter;
@@ -452,7 +462,7 @@ function saveFuelEntry() {
   const effOwnCost = liters > 0 ? +(own / liters).toFixed(2) : 0;
   const estRange = +(liters * state.mileage).toFixed(2);
   const entry = {
-    id: Date.now(), slipId: generateSlipId(), date: new Date().toLocaleString(), bikeNo: state.bikeNo,
+    id: Date.now(), slipId: generateSlipId(), date: (dv ? new Date(dv) : new Date()).toLocaleString(), bikeNo: state.bikeNo,
     mode: mode === 'relief_only' ? 'Relief-Only' : (relief > 0 ? 'Split (Own+Relief)' : 'Own Paid'),
     rate: +rate.toFixed(2), meter: +meter.toFixed(2), own: +own.toFixed(2), relief: +relief.toFixed(2),
     total: +total.toFixed(2), liters, effOwnCost, estRange
@@ -460,6 +470,7 @@ function saveFuelEntry() {
   state.fuels.unshift(entry);
   $('ownAmountInput').value = '';
   $('reliefAmountInput').value = '0';
+  $('fuelDateInput').value = nowLocalInput();
   previewFuelCalc();
   renderSlip(entry);
   persistState(); renderAll();
@@ -573,6 +584,7 @@ $('endLocInput').addEventListener('input', e => { e.target.dataset.manual = e.ta
 if (state.activeTrip) startGpsWatch();
 $('fuelRateInput').value = state.defaultRate;
 scheduleMidnight();
+$('fuelDateInput').value = nowLocalInput();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state.rateDay !== todayStr()) fetchLiveRate(true); else if (!document.hidden) renderRate(); });
 if (state.rateDay !== todayStr()) fetchLiveRate(true);
 renderAll();
