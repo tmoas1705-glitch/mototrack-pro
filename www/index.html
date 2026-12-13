@@ -10,6 +10,9 @@
   * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
   body { background:var(--bg); color:var(--text); padding:14px 14px 40px; max-width:540px; margin:0 auto; }
   header { display:flex; justify-content:space-between; align-items:center; background:linear-gradient(135deg,#1e293b,#0f172a); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; margin-bottom:14px; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .logo svg { width:46px; height:28px; display:block; }
+  .lock-logo svg { width:84px; height:50px; display:block; margin:0 auto 8px; }
   .brand h1 { font-size:18px; font-weight:800; color:#fff; }
   .brand p { font-size:12px; color:var(--primary); font-weight:600; margin-top:2px; }
   .badge { background:rgba(56,189,248,.14); color:var(--primary); border:1px solid rgba(56,189,248,.35); padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700; }
@@ -60,6 +63,7 @@
 <body>
 <div id="lockScreen" class="show">
   <div class="lock-box">
+    <div class="lock-logo"><svg viewBox="0 0 100 60" xmlns="http://www.w3.org/2000/svg" aria-label="Motorbike"><g fill="none" stroke="#38bdf8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="44" r="12" stroke-width="4.5"/><circle cx="82" cy="44" r="12" stroke-width="4.5"/><polyline points="18,44 30,30 60,30" stroke-width="3.5"/><line x1="22" y1="22" x2="38" y2="22" stroke-width="5"/><line x1="62" y1="28" x2="82" y2="44" stroke-width="4"/><polyline points="60,28 58,14 68,14" stroke-width="3.5"/></g><g fill="#38bdf8"><polygon points="34,32 54,32 52,44 38,44"/><polygon points="40,19 58,19 64,26 44,26"/><circle cx="18" cy="44" r="2.2"/><circle cx="82" cy="44" r="2.2"/></g></svg></div>
     <h2 id="lockTitle">MotoTrack Pro</h2>
     <p id="lockMsg">Loading...</p>
     <div id="recBox" style="display:none;">
@@ -83,7 +87,7 @@
 </div>
 
 <header>
-  <div class="brand"><h1>MotoTrack Pro</h1><p id="bikeHeader">KOC-7715 • 40 km/L</p></div>
+  <div class="brand"><div class="logo"><svg viewBox="0 0 100 60" xmlns="http://www.w3.org/2000/svg" aria-label="Motorbike"><g fill="none" stroke="#38bdf8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="44" r="12" stroke-width="4.5"/><circle cx="82" cy="44" r="12" stroke-width="4.5"/><polyline points="18,44 30,30 60,30" stroke-width="3.5"/><line x1="22" y1="22" x2="38" y2="22" stroke-width="5"/><line x1="62" y1="28" x2="82" y2="44" stroke-width="4"/><polyline points="60,28 58,14 68,14" stroke-width="3.5"/></g><g fill="#38bdf8"><polygon points="34,32 54,32 52,44 38,44"/><polygon points="40,19 58,19 64,26 44,26"/><circle cx="18" cy="44" r="2.2"/><circle cx="82" cy="44" r="2.2"/></g></svg></div><div><h1>MotoTrack Pro</h1><p id="bikeHeader">KOC-7715 • 40 km/L</p></div></div>
   <span class="badge" id="headerMeterBadge">1.00 km</span>
 </header>
 
@@ -122,22 +126,24 @@
 
     <div id="tripStartPanel">
       <label>Start Location (Auto GPS or Manual)</label>
-      <input type="text" id="startLocInput" placeholder="e.g. Home / Karachi" />
+      <input type="text" id="startLocInput" placeholder="Auto: current location (or type your own)" />
       <label>Start Meter Reading (km)</label>
       <input type="number" id="tripStartMeter" step="0.01" />
-      <button class="btn btn-success" onclick="startTrip()">Start Trip</button>
+      <button class="btn btn-success" id="startTripBtn" onclick="startTrip()">Start Trip</button>
     </div>
 
     <div id="tripActivePanel" style="display:none;">
       <div class="stat-box" style="margin-bottom:10px;"><div class="stat-label">Active Trip Live Distance</div><div class="stat-val" id="liveTripDist">0.00 km</div><div class="stat-sub" id="liveTripInfo">Started at 1.00 km</div></div>
       <label>End Location (Auto GPS or Manual)</label>
       <input type="text" id="endLocInput" placeholder="e.g. Office" />
+      <details style="margin-bottom:10px;"><summary class="log-meta" style="cursor:pointer;margin-bottom:8px;">Manual correction (optional)</summary>
       <div class="row">
         <div><label>End Meter Reading (km)</label><input type="number" id="tripEndMeter" step="0.01" oninput="syncTripFallback('meter')" placeholder="e.g. 13.5" /></div>
         <div><label>OR Direct Trip KM</label><input type="number" id="tripDirectKm" step="0.01" oninput="syncTripFallback('km')" placeholder="e.g. 12.5" /></div>
       </div>
+      </details>
       <div class="row">
-        <button class="btn btn-danger" onclick="endTrip()">End &amp; Save Trip</button>
+        <button class="btn btn-danger" id="endTripBtn" onclick="endTrip()">End &amp; Save Trip</button>
         <button class="btn btn-outline" onclick="cancelTrip()">Cancel</button>
       </div>
     </div>
@@ -152,7 +158,7 @@
       <div class="log-meta" id="snapDate"></div>
       <div class="row" style="margin-top:8px;">
         <input type="text" inputmode="decimal" id="newRateInput" placeholder="New rate (PKR/L)" style="margin-bottom:0;" />
-        <button class="btn btn-success btn-sm" onclick="saveNewRate()">Update Rate</button>
+        <button class="btn btn-success btn-sm" onclick="saveNewRate()">Save Rate</button>
       </div>
       <div style="margin-top:8px;display:flex;gap:8px;">
         <button class="btn btn-warning btn-sm" onclick="refreshRate()">Refresh Live Rate</button>
@@ -166,7 +172,7 @@
       <option value="relief_only">Relief-Only (0 Own Paid)</option>
     </select>
     <div class="row">
-      <div><label>Fuel Rate (PKR / Liter)</label><input type="text" inputmode="decimal" id="fuelRateInput" value="315" oninput="rateTyped(); previewFuelCalc()" /></div>
+      <div><label>Fuel Rate (PKR / Liter)</label><input type="text" inputmode="decimal" id="fuelRateInput" value="315" oninput="rateTyped(); previewFuelCalc()" onchange="persistFuelRate()" /></div>
       <div><label>Odometer at Refill (km)</label><input type="number" id="fuelMeterInput" step="0.01" /></div>
     </div>
     <label>Date &amp; Time</label>
@@ -250,7 +256,7 @@ let gpsWatchId = null;
 let rateEdited = false;
 let lastGeoAt = 0, autoEndName = '';
 function rateTyped() { rateEdited = true; }
-const APP_VERSION = 'v6';
+const APP_VERSION = 'v7';
 const $ = id => document.getElementById(id);
 
 function loadState() {
@@ -317,12 +323,13 @@ function requestGps() {
 
 const geoCache = {};
 function isCoords(s) { return /^-?\d+\.\d+,\s*-?\d+\.\d+$/.test((s || '').trim()); }
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]); }
 async function placeName(lat, lon) {
   const key = lat.toFixed(4) + ',' + lon.toFixed(4);
   if (geoCache[key]) return geoCache[key];
   let name = '';
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=en&lat=${lat}&lon=${lon}`, { headers: { 'Accept': 'application/json', 'User-Agent': 'MotoTrackPro/1.0' } });
+    const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=en&lat=${lat}&lon=${lon}`, { headers: { 'Accept': 'application/json', 'User-Agent': 'MotoTrackPro/1.0' } }), 4000);
     const j = await r.json();
     const a = j.address || {};
     const parts = [a.road || a.pedestrian || a.neighbourhood, a.suburb || a.neighbourhood || a.quarter, a.city || a.town || a.village || a.state_district].filter((p, i, arr) => p && arr.indexOf(p) === i);
@@ -330,7 +337,7 @@ async function placeName(lat, lon) {
   } catch (e) {}
   if (!name) {
     try {
-      const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+      const r = await withTimeout(fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`), 5000);
       const j = await r.json();
       name = [j.locality, j.city || j.principalSubdivision].filter((p, i, arr) => p && arr.indexOf(p) === i).join(', ');
     } catch (e) {}
@@ -347,38 +354,90 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+let geoBusy = false, geoLast = null, starting = false, ending = false;
+
+function getPos(timeout) {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error('no gps'));
+    navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: timeout || 8000, maximumAge: 0 });
+  });
+}
+
+function addGpsPoint(pos) {
+  const t = state.activeTrip;
+  if (!t) return;
+  const { latitude, longitude, accuracy } = pos.coords;
+  t.acc = Math.round(accuracy || 0);
+  t.curLat = latitude; t.curLon = longitude;
+  if (accuracy && accuracy > 50) return;
+  if (t.lastLat === null || t.lastLat === undefined) { t.lastLat = latitude; t.lastLon = longitude; t.lastTs = pos.timestamp; return; }
+  const d = haversineKm(t.lastLat, t.lastLon, latitude, longitude) * 1000;
+  const dt = (pos.timestamp - (t.lastTs || pos.timestamp)) / 1000;
+  const minMove = Math.max(8, (accuracy || 0) * 0.5);
+  if (d >= minMove && (dt <= 0 || d / dt < 60)) {
+    t.gpsKm = +(t.gpsKm + d / 1000).toFixed(3);
+    t.lastLat = latitude; t.lastLon = longitude; t.lastTs = pos.timestamp;
+  }
+}
+
+function updateEndName() {
+  const t = state.activeTrip;
+  if (!t || t.curLat === undefined || t.curLat === null) return;
+  if (!$('endLocInput').dataset.manual) $('endLocInput').value = autoEndName || `${t.curLat.toFixed(5)}, ${t.curLon.toFixed(5)}`;
+  const moved = geoLast ? haversineKm(geoLast.lat, geoLast.lon, t.curLat, t.curLon) * 1000 : Infinity;
+  if (geoBusy || Date.now() - lastGeoAt < 20000 || moved < 150) return;
+  geoBusy = true; lastGeoAt = Date.now();
+  const lat = t.curLat, lon = t.curLon;
+  placeName(lat, lon).then(n => {
+    geoBusy = false;
+    if (n) {
+      geoLast = { lat, lon }; autoEndName = n;
+      if (state.activeTrip && !$('endLocInput').dataset.manual) $('endLocInput').value = n;
+    }
+  }).catch(() => { geoBusy = false; });
+}
+
 function startGpsWatch() {
   if (!navigator.geolocation || gpsWatchId !== null) return;
   gpsWatchId = navigator.geolocation.watchPosition(pos => {
     if (!state.activeTrip) return;
-    const { latitude, longitude } = pos.coords;
-    if (state.activeTrip.lastLat !== null) {
-      const d = haversineKm(state.activeTrip.lastLat, state.activeTrip.lastLon, latitude, longitude);
-      if (d > 0.005) state.activeTrip.gpsKm = +(state.activeTrip.gpsKm + d).toFixed(3);
-    }
-    state.activeTrip.lastLat = latitude;
-    state.activeTrip.lastLon = longitude;
-    if (!$('endLocInput').dataset.manual) {
-      $('endLocInput').value = autoEndName || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-      const nowT = Date.now();
-      if (nowT - lastGeoAt > 60000) {
-        lastGeoAt = nowT;
-        placeName(latitude, longitude).then(n => {
-          if (n) { autoEndName = n; if (state.activeTrip && !$('endLocInput').dataset.manual) $('endLocInput').value = n; }
-        });
-      }
-    }
+    addGpsPoint(pos);
+    updateEndName();
     persistState(); renderTripState();
-  }, () => {}, { enableHighAccuracy: true });
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 0 });
 }
 
-function startTrip() {
-  const sMeter = parseFloat($('tripStartMeter').value);
-  const startMeter = isNaN(sMeter) ? state.currentMeter : sMeter;
-  const startLoc = $('startLocInput').value.trim() || 'Start Point';
-  state.activeTrip = { startTime: new Date().toLocaleString(), startMeter: +startMeter.toFixed(2), startLoc, gpsKm: 0, lastLat: null, lastLon: null };
-  startGpsWatch();
-  persistState(); renderAll();
+async function startTrip() {
+  if (starting) return;
+  starting = true;
+  const btn = $('startTripBtn');
+  btn.disabled = true; btn.textContent = 'Getting your location...';
+  try {
+    const sMeter = parseFloat($('tripStartMeter').value);
+    const startMeter = isNaN(sMeter) ? state.currentMeter : sMeter;
+    const manual = !!$('startLocInput').dataset.manual && $('startLocInput').value.trim();
+    let pos = null;
+    try { pos = await getPos(6000); } catch (e) {}
+    const good = pos && (!pos.coords.accuracy || pos.coords.accuracy <= 50);
+    const stamp = new Date().toLocaleString();
+    let startLoc = manual ? $('startLocInput').value.trim() : '';
+    if (!startLoc && pos) startLoc = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+    state.activeTrip = {
+      startTime: stamp, startMeter: +startMeter.toFixed(2), startLoc: startLoc || 'Start Point', gpsKm: 0,
+      lastLat: good ? pos.coords.latitude : null, lastLon: good ? pos.coords.longitude : null, lastTs: good ? pos.timestamp : 0,
+      curLat: pos ? pos.coords.latitude : null, curLon: pos ? pos.coords.longitude : null, acc: pos ? Math.round(pos.coords.accuracy || 0) : 0
+    };
+    if (!manual && pos) {
+      placeName(pos.coords.latitude, pos.coords.longitude).then(n => {
+        if (n && state.activeTrip && state.activeTrip.startTime === stamp) { state.activeTrip.startLoc = n; persistState(); renderTripState(); }
+      });
+    }
+    startGpsWatch();
+    persistState(); renderAll();
+  } finally {
+    starting = false;
+    btn.disabled = false; btn.textContent = 'Start Trip';
+  }
 }
 
 function syncTripFallback(source) {
@@ -394,39 +453,50 @@ function syncTripFallback(source) {
 }
 
 function stopGpsWatch() {
-  autoEndName = '';
+  autoEndName = ''; geoLast = null; lastGeoAt = 0; geoBusy = false;
   if (gpsWatchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
 }
 
 async function endTrip() {
-  if (!state.activeTrip) return;
-  const startM = state.activeTrip.startMeter;
-  const endMVal = parseFloat($('tripEndMeter').value);
-  const directKmVal = parseFloat($('tripDirectKm').value);
-  let dist = 0;
-  if (!isNaN(endMVal) && endMVal > startM) dist = endMVal - startM;
-  else if (!isNaN(directKmVal) && directKmVal > 0) dist = directKmVal;
-  else if (state.activeTrip.gpsKm > 0) dist = state.activeTrip.gpsKm;
-  else return alert('Enter the end meter reading or the trip distance (km).');
-
-  dist = +dist.toFixed(2);
-  const finalMeter = +(startM + dist).toFixed(2);
-  let endLoc = $('endLocInput').value.trim();
-  if ((!endLoc || isCoords(endLoc)) && state.activeTrip.lastLat !== null) {
-    const n = await placeName(state.activeTrip.lastLat, state.activeTrip.lastLon);
-    if (n) endLoc = n;
+  if (!state.activeTrip || ending) return;
+  ending = true;
+  const btn = $('endTripBtn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  try {
+    const t = state.activeTrip;
+    const startM = t.startMeter;
+    try { addGpsPoint(await getPos(5000)); } catch (e) {}
+    const endMVal = parseFloat($('tripEndMeter').value);
+    const directKmVal = parseFloat($('tripDirectKm').value);
+    let dist = t.gpsKm;
+    if (!isNaN(endMVal) && endMVal > startM) dist = endMVal - startM;
+    else if (!isNaN(directKmVal) && directKmVal > 0) dist = directKmVal;
+    dist = +dist.toFixed(2);
+    const finalMeter = +(startM + dist).toFixed(2);
+    let endLoc = $('endLocInput').value.trim();
+    if ((!endLoc || isCoords(endLoc)) && t.curLat !== undefined && t.curLat !== null) {
+      const n = await placeName(t.curLat, t.curLon);
+      if (n) endLoc = n;
+    }
+    endLoc = endLoc || 'Destination';
+    const fuelUsed = +(dist / state.mileage).toFixed(2);
+    state.trips.unshift({ id: Date.now(), date: new Date().toLocaleString(), type: 'Start/End Trip', from: t.startLoc, to: endLoc, startMeter: startM, endMeter: finalMeter, distance: dist, fuelUsed });
+    state.currentMeter = finalMeter;
+    state.activeTrip = null;
+    stopGpsWatch();
+    $('tripEndMeter').value = ''; $('tripDirectKm').value = ''; $('endLocInput').value = ''; $('endLocInput').dataset.manual = '';
+    $('startLocInput').value = ''; $('startLocInput').dataset.manual = '';
+    const banner = $('lastTripBanner');
+    banner.style.display = 'block';
+    banner.textContent = dist > 0
+      ? `You rode ${dist.toFixed(2)} km on this trip (est. fuel: ${fuelUsed.toFixed(2)} L)`
+      : 'GPS did not detect any movement on this trip (0.00 km).';
+    persistState(); renderAll();
+    requestGps();
+  } finally {
+    ending = false;
+    btn.disabled = false; btn.innerHTML = 'End &amp; Save Trip';
   }
-  endLoc = endLoc || 'Destination';
-  const fuelUsed = +(dist / state.mileage).toFixed(2);
-  state.trips.unshift({ id: Date.now(), date: new Date().toLocaleString(), type: 'Start/End Trip', from: state.activeTrip.startLoc, to: endLoc, startMeter: startM, endMeter: finalMeter, distance: dist, fuelUsed });
-  state.currentMeter = finalMeter;
-  state.activeTrip = null;
-  stopGpsWatch();
-  $('tripEndMeter').value = ''; $('tripDirectKm').value = ''; $('endLocInput').value = '';
-  const banner = $('lastTripBanner');
-  banner.style.display = 'block';
-  banner.textContent = `You rode ${dist.toFixed(2)} km on this trip (est. fuel: ${fuelUsed.toFixed(2)} L)`;
-  persistState(); renderAll();
 }
 
 function cancelTrip() {
@@ -445,6 +515,7 @@ function renderRate() {
   $('snapRate').textContent = Number(state.rateValue).toFixed(2);
   $('snapDate').textContent = 'Last updated: ' + state.rateDay;
   $('liveRateBox').className = 'banner' + (stale ? '' : ' ok');
+  if (document.activeElement !== $('newRateInput')) $('newRateInput').value = state.rateValue;
   $('rateNote').textContent = stale
     ? 'A new day has started. Check today’s rate on OGRA and tap Update Rate (rates change daily).'
     : 'Today’s rate is saved.';
@@ -458,8 +529,13 @@ function saveNewRate() {
   state.defaultRate = v;
   $('fuelRateInput').value = v;
   rateEdited = false;
-  $('newRateInput').value = '';
   persistState(); renderAll();
+  $('newRateInput').value = v;
+  $('rateNote').textContent = 'Saved: Rs ' + v.toFixed(2) + '/L for ' + todayStr();
+}
+function persistFuelRate() {
+  const v = parseFloat($('fuelRateInput').value);
+  if (v > 0) { state.defaultRate = v; persistState(); }
 }
 
 const RATE_SOURCES = [
@@ -560,6 +636,7 @@ function saveFuelEntry() {
   if (!rate || rate <= 0) return alert('Enter a valid fuel rate.');
   if (total <= 0) return alert('Enter an Own Paid or Relief amount.');
 
+  state.defaultRate = rate;
   const liters = +(total / rate).toFixed(2);
   const effOwnCost = liters > 0 ? +(own / liters).toFixed(2) : 0;
   const estRange = +(liters * state.mileage).toFixed(2);
@@ -726,12 +803,23 @@ async function bioCall(method, opts) {
   }
   throw lastErr || new Error('no biometric');
 }
+let bioInfo = '';
 async function bioAvailable() {
-  if (!isNative()) return false;
-  try { const r = await bioCall('checkBiometry'); return !!(r && r.isAvailable); } catch (e) { return false; }
+  bioInfo = '';
+  if (!isNative()) { bioInfo = 'not running as an installed app'; return false; }
+  try {
+    const r = await bioCall('checkBiometry');
+    bioInfo = 'type=' + r.biometryType + ', available=' + r.isAvailable + (r.reason ? ', reason=' + r.reason : '') + (r.code ? ', code=' + r.code : '');
+    return !!(r && r.isAvailable);
+  } catch (e) { bioInfo = 'plugin error: ' + String((e && e.message) || e); return false; }
 }
 async function bioAuth(reason) {
-  await bioCall('authenticate', { reason, cancelTitle: 'Cancel', allowDeviceCredential: false, androidTitle: 'MotoTrack Pro', androidSubtitle: reason });
+  const opts = { reason, cancelTitle: 'Cancel', allowDeviceCredential: false, androidTitle: 'MotoTrack Pro', androidSubtitle: reason };
+  try { await bioCall('internalAuthenticate', opts); }
+  catch (e) {
+    if (/not implemented|unimplemented/i.test(String((e && e.message) || e))) await bioCall('authenticate', opts);
+    else throw e;
+  }
   return true;
 }
 
@@ -859,16 +947,22 @@ async function tryBiometric() {
 
 async function renderSecurity() {
   const ok = await bioAvailable();
-  $('bioToggle').disabled = !ok;
+  $('bioToggle').disabled = false;
   $('bioToggle').checked = !!(auth && auth.bio && ok);
-  $('bioNote').textContent = ok ? 'Fingerprint/face is set up on this phone. You can turn it on.' : 'Fingerprint/face is not available on this phone (or not set up in phone settings). Login will use your password.';
+  $('bioNote').textContent = ok ? 'Fingerprint/face is set up on this phone. You can turn it on.' : 'Fingerprint/face check failed (' + bioInfo + '). Make sure a fingerprint is set up in your phone settings. Login will use your password.';
   $('recNote').textContent = auth && auth.rec ? 'A recovery code is set (it helps if you forget your password).' : 'No recovery code yet. Create one with the button below.';
 }
 async function toggleBiometric(cb) {
   if (!auth) return;
   if (cb.checked) {
-    try { await bioAuth('Turn on fingerprint/face'); auth.bio = true; }
-    catch (e) { cb.checked = false; auth.bio = false; }
+    try {
+      if (!(await bioAvailable())) throw new Error(bioInfo || 'not available');
+      await bioAuth('Turn on fingerprint/face');
+      auth.bio = true;
+    } catch (e) {
+      cb.checked = false; auth.bio = false;
+      alert('Could not turn on fingerprint/face: ' + String((e && e.message) || e));
+    }
   } else auth.bio = false;
   saveAuth();
 }
@@ -923,7 +1017,7 @@ function renderTripState() {
     $('tripStartPanel').style.display = 'none';
     $('tripActivePanel').style.display = 'block';
     $('liveTripDist').textContent = `${state.activeTrip.gpsKm.toFixed(2)} km`;
-    $('liveTripInfo').textContent = `Started at ${state.activeTrip.startMeter.toFixed(2)} km (${state.activeTrip.startLoc})`;
+    $('liveTripInfo').textContent = `Started at ${state.activeTrip.startMeter.toFixed(2)} km (${state.activeTrip.startLoc})` + (state.activeTrip.acc ? ` • GPS ±${state.activeTrip.acc} m` : '');
   } else {
     $('tripStartPanel').style.display = 'block';
     $('tripActivePanel').style.display = 'none';
@@ -974,6 +1068,7 @@ function renderAll() {
   previewFuelCalc();
 }
 
+$('startLocInput').addEventListener('input', e => { e.target.dataset.manual = e.target.value ? '1' : ''; });
 $('endLocInput').addEventListener('input', e => { e.target.dataset.manual = e.target.value ? '1' : ''; });
 if (state.activeTrip) startGpsWatch();
 $('fuelRateInput').value = state.defaultRate;
