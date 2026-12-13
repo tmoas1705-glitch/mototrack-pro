@@ -15,10 +15,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install pillow
       - run: npm install
       - run: npx cap add android
       - name: Add permissions
@@ -32,41 +28,33 @@ jobs:
         run: |
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
-      - name: Draw the bike icon
-        run: |
-          python3 - <<'PY'
-          from PIL import Image, ImageDraw
-          S = 1024
-          img = Image.new('RGB', (S, S), '#0b1120')
-          d = ImageDraw.Draw(img)
-          k = 6.6
-          ox = S / 2 - 50 * k
-          oy = S / 2 - 33 * k
-          def P(x, y): return (ox + x * k, oy + y * k)
-          C = '#38bdf8'
-          def line(pts, w):
-              d.line([P(*p) for p in pts], fill=C, width=int(w * k), joint='curve')
-              for p in (pts[0], pts[-1]):
-                  x, y = P(*p); r = w * k / 2
-                  d.ellipse([x - r, y - r, x + r, y + r], fill=C)
-          for cx in (18, 82):
-              x, y = P(cx, 44); r = 12 * k
-              d.ellipse([x - r, y - r, x + r, y + r], outline=C, width=int(4.5 * k))
-              r2 = 2.2 * k
-              d.ellipse([x - r2, y - r2, x + r2, y + r2], fill=C)
-          line([(18, 44), (30, 30), (60, 30)], 3.5)
-          d.polygon([P(34, 32), P(54, 32), P(52, 44), P(38, 44)], fill=C)
-          d.polygon([P(40, 19), P(58, 19), P(64, 26), P(44, 26)], fill=C)
-          line([(22, 22), (38, 22)], 5)
-          line([(62, 28), (82, 44)], 4)
-          line([(60, 28), (58, 14), (68, 14)], 3.5)
-          import os
-          os.makedirs('assets', exist_ok=True)
-          img.save('assets/icon-only.png')
-          PY
-      - name: Generate app icons
+      - name: Generate bike app icons
         continue-on-error: true
-        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0b1120' --iconBackgroundColorDark '#0b1120'
+        run: |
+          npm install --no-save sharp
+          node - <<'JS'
+          const sharp = require('sharp');
+          const fs = require('fs');
+          const path = require('path');
+          const G = `<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g>`;
+          const res = 'android/app/src/main/res';
+          const dens = { mdpi: [48, 108], hdpi: [72, 162], xhdpi: [96, 216], xxhdpi: [144, 324], xxxhdpi: [192, 432] };
+          const wrap = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">${inner}</svg>`;
+          const fg = wrap(`<g transform="translate(54 56) scale(0.38) translate(-95 -70)">${G}</g>`);
+          const legacy = (round) => wrap((round ? '<circle cx="54" cy="54" r="54" fill="#0284c7"/>' : '<rect width="108" height="108" rx="24" fill="#0284c7"/>') + `<g transform="translate(54 56) scale(0.46) translate(-95 -70)">${G}</g>`);
+          (async () => {
+            for (const [d, sizes] of Object.entries(dens)) {
+              const dir = path.join(res, 'mipmap-' + d);
+              fs.mkdirSync(dir, { recursive: true });
+              await sharp(Buffer.from(legacy(false))).resize(sizes[0], sizes[0]).png().toFile(path.join(dir, 'ic_launcher.png'));
+              await sharp(Buffer.from(legacy(true))).resize(sizes[0], sizes[0]).png().toFile(path.join(dir, 'ic_launcher_round.png'));
+              await sharp(Buffer.from(fg)).resize(sizes[1], sizes[1]).png().toFile(path.join(dir, 'ic_launcher_foreground.png'));
+            }
+            fs.mkdirSync(path.join(res, 'values'), { recursive: true });
+            fs.writeFileSync(path.join(res, 'values', 'ic_launcher_background.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0284C7</color>\n</resources>\n');
+            console.log('icons done');
+          })();
+          JS
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
