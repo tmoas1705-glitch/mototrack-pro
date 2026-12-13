@@ -19,6 +19,11 @@ jobs:
       - run: npx cap add android
       - name: Add location permissions
         run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
+      - name: Bump version on every build
+        run: |
+          sed -i -E 's/versionCode [0-9]+/versionCode ${{ github.run_number }}/' android/app/build.gradle
+          sed -i -E 's/versionName "[^"]*"/versionName "1.${{ github.run_number }}"/' android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
       - name: Use fixed signing key so updates install over the old app
         run: |
           mkdir -p ~/.android
