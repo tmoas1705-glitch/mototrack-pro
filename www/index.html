@@ -11,8 +11,8 @@
   body { background:var(--bg); color:var(--text); padding:14px 14px 40px; max-width:540px; margin:0 auto; }
   header { display:flex; justify-content:space-between; align-items:center; background:linear-gradient(135deg,#1e293b,#0f172a); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; margin-bottom:14px; }
   .brand { display:flex; align-items:center; gap:10px; }
-  .logo svg { width:46px; height:28px; display:block; }
-  .lock-logo svg { width:84px; height:50px; display:block; margin:0 auto 8px; }
+  .logo svg { width:42px; height:42px; display:block; }
+  .lock-logo svg { width:76px; height:76px; display:block; margin:0 auto 10px; }
   .brand h1 { font-size:18px; font-weight:800; color:#fff; }
   .brand p { font-size:12px; color:var(--primary); font-weight:600; margin-top:2px; }
   .badge { background:rgba(56,189,248,.14); color:var(--primary); border:1px solid rgba(56,189,248,.35); padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700; }
@@ -63,7 +63,7 @@
 <body>
 <div id="lockScreen" class="show">
   <div class="lock-box">
-    <div class="lock-logo"><svg viewBox="0 0 100 60" xmlns="http://www.w3.org/2000/svg" aria-label="Motorbike"><g fill="none" stroke="#38bdf8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="44" r="12" stroke-width="4.5"/><circle cx="82" cy="44" r="12" stroke-width="4.5"/><polyline points="18,44 30,30 60,30" stroke-width="3.5"/><line x1="22" y1="22" x2="38" y2="22" stroke-width="5"/><line x1="62" y1="28" x2="82" y2="44" stroke-width="4"/><polyline points="60,28 58,14 68,14" stroke-width="3.5"/></g><g fill="#38bdf8"><polygon points="34,32 54,32 52,44 38,44"/><polygon points="40,19 58,19 64,26 44,26"/><circle cx="18" cy="44" r="2.2"/><circle cx="82" cy="44" r="2.2"/></g></svg></div>
+    <div class="lock-logo"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="MotoTrack Pro"><defs><linearGradient id="lgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#lgl)"/><g transform="translate(54 56) scale(0.5) translate(-95 -70)"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g></g></svg></div>
     <h2 id="lockTitle">MotoTrack Pro</h2>
     <p id="lockMsg">Loading...</p>
     <div id="recBox" style="display:none;">
@@ -87,7 +87,7 @@
 </div>
 
 <header>
-  <div class="brand"><div class="logo"><svg viewBox="0 0 100 60" xmlns="http://www.w3.org/2000/svg" aria-label="Motorbike"><g fill="none" stroke="#38bdf8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="44" r="12" stroke-width="4.5"/><circle cx="82" cy="44" r="12" stroke-width="4.5"/><polyline points="18,44 30,30 60,30" stroke-width="3.5"/><line x1="22" y1="22" x2="38" y2="22" stroke-width="5"/><line x1="62" y1="28" x2="82" y2="44" stroke-width="4"/><polyline points="60,28 58,14 68,14" stroke-width="3.5"/></g><g fill="#38bdf8"><polygon points="34,32 54,32 52,44 38,44"/><polygon points="40,19 58,19 64,26 44,26"/><circle cx="18" cy="44" r="2.2"/><circle cx="82" cy="44" r="2.2"/></g></svg></div><div><h1>MotoTrack Pro</h1><p id="bikeHeader">KOC-7715 • 40 km/L</p></div></div>
+  <div class="brand"><div class="logo"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="MotoTrack Pro"><defs><linearGradient id="lgh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#lgh)"/><g transform="translate(54 56) scale(0.5) translate(-95 -70)"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g></g></svg></div><div><h1>MotoTrack Pro</h1><p id="bikeHeader">KOC-7715 • 40 km/L</p></div></div>
   <span class="badge" id="headerMeterBadge">1.00 km</span>
 </header>
 
@@ -256,7 +256,7 @@ let gpsWatchId = null;
 let rateEdited = false;
 let lastGeoAt = 0, autoEndName = '';
 function rateTyped() { rateEdited = true; }
-const APP_VERSION = 'v7';
+const APP_VERSION = 'v8';
 const $ = id => document.getElementById(id);
 
 function loadState() {
@@ -692,8 +692,10 @@ function resetAllData() {
 
 const _plugins = {};
 function plugin(name) {
-  if (!_plugins[name]) _plugins[name] = Capacitor.registerPlugin(name);
-  return _plugins[name];
+  const C = window.Capacitor;
+  if (C && C.Plugins && C.Plugins[name]) return C.Plugins[name];
+  if (C && typeof C.registerPlugin === 'function') return C.registerPlugin(name);
+  throw new Error(name + ' plugin is not available');
 }
 function isNative() {
   return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
@@ -795,7 +797,11 @@ const BIO_NAMES = ['BiometricAuthNative', 'BiometricAuth'];
 async function bioCall(method, opts) {
   let lastErr;
   for (const n of BIO_NAMES) {
-    try { return await plugin(n)[method](opts); }
+    try {
+      const pl = plugin(n);
+      if (typeof pl[method] !== 'function') throw new Error(n + '.' + method + ' is not available');
+      return await pl[method](opts);
+    }
     catch (e) {
       lastErr = e;
       if (!/not implemented|not available|unimplemented/i.test(String((e && e.message) || e))) throw e;
@@ -811,13 +817,13 @@ async function bioAvailable() {
     const r = await bioCall('checkBiometry');
     bioInfo = 'type=' + r.biometryType + ', available=' + r.isAvailable + (r.reason ? ', reason=' + r.reason : '') + (r.code ? ', code=' + r.code : '');
     return !!(r && r.isAvailable);
-  } catch (e) { bioInfo = 'plugin error: ' + String((e && e.message) || e); return false; }
+  } catch (e) { bioInfo = 'plugin error: ' + String((e && e.message) || e) + ' | native plugins: ' + Object.keys((window.Capacitor && Capacitor.Plugins) || {}).join(', '); return false; }
 }
 async function bioAuth(reason) {
   const opts = { reason, cancelTitle: 'Cancel', allowDeviceCredential: false, androidTitle: 'MotoTrack Pro', androidSubtitle: reason };
   try { await bioCall('internalAuthenticate', opts); }
   catch (e) {
-    if (/not implemented|unimplemented/i.test(String((e && e.message) || e))) await bioCall('authenticate', opts);
+    if (/not implemented|unimplemented|not available/i.test(String((e && e.message) || e))) await bioCall('authenticate', opts);
     else throw e;
   }
   return true;
