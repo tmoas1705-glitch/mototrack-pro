@@ -49,9 +49,38 @@
   .pill { font-size:10px; padding:2px 7px; border-radius:999px; font-weight:700; white-space:nowrap; }
   .pill-own { background:rgba(56,189,248,.15); color:var(--primary); }
   .pill-relief { background:rgba(34,197,94,.15); color:var(--success); }
+  #lockScreen { position:fixed; inset:0; z-index:9999; background:#0b1120; display:none; align-items:center; justify-content:center; padding:24px; }
+  #lockScreen.show { display:flex; }
+  .lock-box { width:100%; max-width:360px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:22px; text-align:center; max-height:92vh; overflow:auto; }
+  .lock-box h2 { font-size:20px; margin-bottom:6px; color:#fff; }
+  .lock-box p { font-size:12px; color:var(--muted); margin-bottom:14px; line-height:1.5; }
+  .lock-err { color:#fca5a5; font-size:12px; min-height:16px; margin-bottom:8px; }
 </style>
 </head>
 <body>
+<div id="lockScreen" class="show">
+  <div class="lock-box">
+    <h2 id="lockTitle">MotoTrack Pro</h2>
+    <p id="lockMsg">Loading...</p>
+    <div id="recBox" style="display:none;">
+      <div id="recCode" style="font-family:'Courier New',monospace;font-size:22px;font-weight:800;letter-spacing:2px;color:var(--primary);background:#090f1d;border:1px dashed var(--primary);border-radius:12px;padding:14px;margin-bottom:10px;"></div>
+      <div class="row" style="margin-bottom:12px;">
+        <button class="btn btn-outline btn-sm" onclick="copyRec()">Copy</button>
+        <button class="btn btn-outline btn-sm" onclick="shareRec()">Share / Save</button>
+      </div>
+    </div>
+    <input type="text" id="lockRec" placeholder="Recovery code (XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" style="display:none;" />
+    <input type="password" id="lockPass1" placeholder="Password" autocomplete="off" />
+    <input type="password" id="lockPass2" placeholder="Password dobara likhein" autocomplete="off" style="display:none;" />
+    <button class="btn btn-outline btn-sm" id="showPassBtn" style="margin-bottom:10px;" onclick="toggleShowPass()">Password dikhayein</button>
+    <div class="lock-err" id="lockErr"></div>
+    <button class="btn btn-primary" id="lockBtn" onclick="submitLock()">Unlock</button>
+    <button class="btn btn-warning" id="bioBtn" style="margin-top:8px;display:none;padding:16px;font-size:15px;" onclick="tryBiometric()">Fingerprint / Face se Unlock</button>
+    <button class="btn btn-outline btn-sm" id="forgotBtn" style="margin-top:12px;display:none;" onclick="showForgot()">Password bhool gaye?</button>
+    <button class="btn btn-outline btn-sm" id="backBtn" style="margin-top:12px;display:none;" onclick="showLock()">Wapas</button>
+    <button class="btn btn-danger btn-sm" id="wipeBtn" style="margin-top:8px;display:none;" onclick="forgotPassword()">Recovery code nahi hai: data mita kar reset karein</button>
+  </div>
+</div>
 
 <header>
   <div class="brand"><h1>MotoTrack Pro</h1><p id="bikeHeader">KOC-7715 • 40 km/L</p></div>
@@ -195,6 +224,18 @@
     <button class="btn btn-success" onclick="saveSettings()">Save Configuration</button>
   </div>
   <div class="card">
+    <div class="card-title"><span>Security / Login</span></div>
+    <label><input type="checkbox" id="bioToggle" style="width:auto;margin:0 8px 0 0;vertical-align:middle;" onchange="toggleBiometric(this)" /> Fingerprint / Face unlock</label>
+    <div class="log-meta" id="bioNote" style="margin:6px 0 8px;"></div>
+    <div class="log-meta" id="recNote" style="margin:0 0 12px;"></div>
+    <label>Purana Password</label><input type="password" id="oldPass" />
+    <label>Naya Password (kam az kam 4 harf ya number)</label><input type="password" id="newPass" />
+    <label>Naya Password dobara</label><input type="password" id="newPass2" />
+    <button class="btn btn-success" onclick="changePassword()">Change Password</button>
+    <button class="btn btn-warning" style="margin-top:8px;" onclick="makeRecovery()">Naya Recovery Code Banayein (upar Purana Password likhein)</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="lockNow()">Lock App Now</button>
+  </div>
+  <div class="card">
     <div class="card-title"><span>Data Backup &amp; Reset</span></div>
     <button class="btn btn-outline" style="margin-bottom:8px;" onclick="exportCSV()">Download Full CSV Statement</button>
     <button class="btn btn-danger" onclick="resetAllData()">Reset All Data to Default (1 km)</button>
@@ -207,8 +248,9 @@ const defaultState = { bikeNo:'KOC-7715', slipPrefix:'KOC', mileage:40, defaultR
 let state = loadState();
 let gpsWatchId = null;
 let rateEdited = false;
+let lastGeoAt = 0, autoEndName = '';
 function rateTyped() { rateEdited = true; }
-const APP_VERSION = 'v3';
+const APP_VERSION = 'v5';
 const $ = id => document.getElementById(id);
 
 function loadState() {
@@ -228,6 +270,7 @@ function switchTab(tab, btn) {
   $('tab-' + tab).classList.add('active');
   btn.classList.add('active');
   renderAll();
+  if (tab === 'settings') renderSecurity();
 }
 
 function addToMeter() {
@@ -260,10 +303,40 @@ function requestGps() {
     $('gpsHelpText').textContent = `GPS Active (${coords})`;
     if (!state.activeTrip && !$('startLocInput').value) $('startLocInput').value = coords;
     if (state.activeTrip && !$('endLocInput').value) $('endLocInput').value = coords;
+    placeName(pos.coords.latitude, pos.coords.longitude).then(n => {
+      if (!n) return;
+      $('gpsHelpText').textContent = `GPS Active: ${n}`;
+      if (!state.activeTrip && isCoords($('startLocInput').value)) $('startLocInput').value = n;
+      if (state.activeTrip && isCoords($('endLocInput').value)) $('endLocInput').value = n;
+    });
   }, err => {
     badge.textContent = 'GPS: Blocked / Off';
     badge.style.color = 'var(--danger)';
   }, { enableHighAccuracy: true, timeout: 8000 });
+}
+
+const geoCache = {};
+function isCoords(s) { return /^-?\d+\.\d+,\s*-?\d+\.\d+$/.test((s || '').trim()); }
+async function placeName(lat, lon) {
+  const key = lat.toFixed(4) + ',' + lon.toFixed(4);
+  if (geoCache[key]) return geoCache[key];
+  let name = '';
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=en&lat=${lat}&lon=${lon}`, { headers: { 'Accept': 'application/json', 'User-Agent': 'MotoTrackPro/1.0' } });
+    const j = await r.json();
+    const a = j.address || {};
+    const parts = [a.road || a.pedestrian || a.neighbourhood, a.suburb || a.neighbourhood || a.quarter, a.city || a.town || a.village || a.state_district].filter((p, i, arr) => p && arr.indexOf(p) === i);
+    name = parts.slice(0, 3).join(', ') || (j.display_name || '').split(',').slice(0, 3).join(',').trim();
+  } catch (e) {}
+  if (!name) {
+    try {
+      const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+      const j = await r.json();
+      name = [j.locality, j.city || j.principalSubdivision].filter((p, i, arr) => p && arr.indexOf(p) === i).join(', ');
+    } catch (e) {}
+  }
+  if (name) geoCache[key] = name;
+  return name;
 }
 
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -285,7 +358,16 @@ function startGpsWatch() {
     }
     state.activeTrip.lastLat = latitude;
     state.activeTrip.lastLon = longitude;
-    if (!$('endLocInput').dataset.manual) $('endLocInput').value = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+    if (!$('endLocInput').dataset.manual) {
+      $('endLocInput').value = autoEndName || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+      const nowT = Date.now();
+      if (nowT - lastGeoAt > 60000) {
+        lastGeoAt = nowT;
+        placeName(latitude, longitude).then(n => {
+          if (n) { autoEndName = n; if (state.activeTrip && !$('endLocInput').dataset.manual) $('endLocInput').value = n; }
+        });
+      }
+    }
     persistState(); renderTripState();
   }, () => {}, { enableHighAccuracy: true });
 }
@@ -312,10 +394,11 @@ function syncTripFallback(source) {
 }
 
 function stopGpsWatch() {
+  autoEndName = '';
   if (gpsWatchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
 }
 
-function endTrip() {
+async function endTrip() {
   if (!state.activeTrip) return;
   const startM = state.activeTrip.startMeter;
   const endMVal = parseFloat($('tripEndMeter').value);
@@ -328,7 +411,12 @@ function endTrip() {
 
   dist = +dist.toFixed(2);
   const finalMeter = +(startM + dist).toFixed(2);
-  const endLoc = $('endLocInput').value.trim() || 'Destination';
+  let endLoc = $('endLocInput').value.trim();
+  if ((!endLoc || isCoords(endLoc)) && state.activeTrip.lastLat !== null) {
+    const n = await placeName(state.activeTrip.lastLat, state.activeTrip.lastLon);
+    if (n) endLoc = n;
+  }
+  endLoc = endLoc || 'Destination';
   const fuelUsed = +(dist / state.mileage).toFixed(2);
   state.trips.unshift({ id: Date.now(), date: new Date().toLocaleString(), type: 'Start/End Trip', from: state.activeTrip.startLoc, to: endLoc, startMeter: startM, endMeter: finalMeter, distance: dist, fuelUsed });
   state.currentMeter = finalMeter;
@@ -606,6 +694,211 @@ async function shareFileNative(name, content) {
   await plugin('Share').share({ title: name, url: r.uri, dialogTitle: 'Share' });
 }
 
+const AUTH_KEY = 'mototrack_auth_v1';
+let auth = loadAuth();
+let unlocked = false;
+let hiddenAt = 0;
+
+function loadAuth() { try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch (e) { return null; } }
+function saveAuth() { try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (e) {} }
+function newSalt() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+
+async function hashPass(pass, salt) {
+  const data = new TextEncoder().encode(salt + ':' + pass);
+  if (window.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 5381;
+  for (const b of data) h = ((h << 5) + h + b) | 0;
+  return 'x' + h;
+}
+
+const BIO_NAMES = ['BiometricAuthNative', 'BiometricAuth'];
+async function bioCall(method, opts) {
+  let lastErr;
+  for (const n of BIO_NAMES) {
+    try { return await plugin(n)[method](opts); }
+    catch (e) {
+      lastErr = e;
+      if (!/not implemented|not available|unimplemented/i.test(String((e && e.message) || e))) throw e;
+    }
+  }
+  throw lastErr || new Error('no biometric');
+}
+async function bioAvailable() {
+  if (!isNative()) return false;
+  try { const r = await bioCall('checkBiometry'); return !!(r && r.isAvailable); } catch (e) { return false; }
+}
+async function bioAuth(reason) {
+  await bioCall('authenticate', { reason, cancelTitle: 'Cancel', allowDeviceCredential: false, androidTitle: 'MotoTrack Pro', androidSubtitle: reason });
+  return true;
+}
+
+let lockMode = 'unlock';
+let nudged = false;
+
+function genRecovery() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(12);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i = 0; i < 12; i++) bytes[i] = Math.floor(Math.random() * 256);
+  const c = Array.from(bytes).map(x => A[x % A.length]).join('');
+  return c.slice(0, 4) + '-' + c.slice(4, 8) + '-' + c.slice(8, 12);
+}
+function normRec(x) { return (x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+
+function setLockUI(o) {
+  $('lockTitle').textContent = o.title;
+  $('lockMsg').textContent = o.msg;
+  $('recBox').style.display = o.rec ? 'block' : 'none';
+  $('lockRec').style.display = o.recInput ? 'block' : 'none';
+  $('lockPass1').style.display = o.p1 ? 'block' : 'none';
+  $('lockPass2').style.display = o.p2 ? 'block' : 'none';
+  $('lockPass1').placeholder = o.p1ph || 'Password';
+  $('lockPass1').type = 'password'; $('lockPass2').type = 'password';
+  $('showPassBtn').textContent = 'Password dikhayein';
+  $('showPassBtn').style.display = o.p1 ? 'block' : 'none';
+  $('lockBtn').style.display = o.btn ? 'block' : 'none';
+  $('lockBtn').textContent = o.btn || '';
+  $('forgotBtn').style.display = o.forgot ? 'block' : 'none';
+  $('backBtn').style.display = o.back ? 'block' : 'none';
+  $('wipeBtn').style.display = o.wipe ? 'block' : 'none';
+  $('bioBtn').style.display = o.bio ? 'block' : 'none';
+  $('lockPass1').value = ''; $('lockPass2').value = ''; $('lockRec').value = ''; $('lockErr').textContent = '';
+}
+
+function toggleShowPass() {
+  const t = $('lockPass1').type === 'password' ? 'text' : 'password';
+  $('lockPass1').type = t; $('lockPass2').type = t;
+  $('showPassBtn').textContent = t === 'text' ? 'Password chupayein' : 'Password dikhayein';
+}
+
+function showLock() {
+  $('lockScreen').classList.add('show');
+  if (!auth) {
+    lockMode = 'setup';
+    setLockUI({ title: 'Password set karein', msg: 'Pehli dafa password set karein. App kholne par yeh password poocha jaye ga.', p1: true, p2: true, p1ph: 'Naya password (kam az kam 4)', btn: 'Set Password' });
+  } else {
+    lockMode = 'unlock';
+    setLockUI({ title: 'MotoTrack Pro', msg: 'App kholne ke liye password likhein.', p1: true, btn: 'Unlock', forgot: true, bio: !!auth.bio });
+    if (auth.bio) tryBiometric();
+  }
+}
+
+function showForgot() {
+  lockMode = 'forgot';
+  if (auth && auth.rec) {
+    setLockUI({ title: 'Password Reset', msg: 'Apna recovery code aur naya password likhein. Aap ka data mehfooz rahe ga.', recInput: true, p1: true, p2: true, p1ph: 'Naya password (kam az kam 4)', btn: 'Password Reset Karein', back: true, wipe: true });
+  } else {
+    setLockUI({ title: 'Password Reset', msg: 'Is app mein recovery code set nahi tha, is liye ab sirf data mita kar naya password ban sakta hai.', back: true, wipe: true });
+  }
+}
+
+function showRecovery(code) {
+  lockMode = 'showrec';
+  $('lockScreen').classList.add('show');
+  setLockUI({ title: 'Recovery Code', msg: 'Yeh code mehfooz kar lein (screenshot ya copy). Password bhool jayein to isi se naya password banega aur data bacha rahe ga. Yeh code dobara nahi dikhaya jaye ga.', rec: true, btn: 'Maine code save kar liya' });
+  $('recCode').textContent = code;
+}
+async function copyRec() {
+  try { await navigator.clipboard.writeText($('recCode').textContent); alert('Recovery code copy ho gaya.'); }
+  catch (e) { alert('Copy nahi ho saka. Code ka screenshot le lein.'); }
+}
+function shareRec() { shareText('MotoTrack Recovery Code', 'MotoTrack Pro recovery code: ' + $('recCode').textContent); }
+
+function registerFail(msg) {
+  auth.fails = (auth.fails || 0) + 1;
+  if (auth.fails >= 5) { auth.fails = 0; auth.lockUntil = Date.now() + 30000; msg += ' 5 dafa galat hua, 30 second intezar karein.'; }
+  saveAuth();
+  $('lockErr').textContent = msg;
+}
+
+async function submitLock() {
+  if (lockMode === 'showrec') { unlockApp(); return; }
+  const p1 = $('lockPass1').value;
+  if (lockMode === 'setup') {
+    const p2 = $('lockPass2').value;
+    if (p1.length < 4) { $('lockErr').textContent = 'Kam az kam 4 harf ya number likhein.'; return; }
+    if (p1 !== p2) { $('lockErr').textContent = 'Dono password mukhtalif hain.'; return; }
+    const salt = newSalt(), recSalt = newSalt(), code = genRecovery();
+    auth = { salt, hash: await hashPass(p1, salt), recSalt, rec: await hashPass(normRec(code), recSalt), bio: false, fails: 0, lockUntil: 0 };
+    saveAuth(); showRecovery(code); return;
+  }
+  const wait = auth && auth.lockUntil ? auth.lockUntil - Date.now() : 0;
+  if (wait > 0) { $('lockErr').textContent = Math.ceil(wait / 1000) + ' second baad dobara koshish karein.'; return; }
+  if (lockMode === 'forgot') {
+    const code = normRec($('lockRec').value), p2 = $('lockPass2').value;
+    if (code.length !== 12) { $('lockErr').textContent = 'Recovery code 12 harf/number ka hota hai (XXXX-XXXX-XXXX).'; return; }
+    if (p1.length < 4) { $('lockErr').textContent = 'Naya password kam az kam 4 harf ya number ka ho.'; return; }
+    if (p1 !== p2) { $('lockErr').textContent = 'Naya password dono jagah ek jaisa likhein.'; return; }
+    if (await hashPass(code, auth.recSalt) !== auth.rec) { registerFail('Recovery code galat hai.'); return; }
+    const salt = newSalt(), recSalt = newSalt(), newCode = genRecovery();
+    auth.salt = salt; auth.hash = await hashPass(p1, salt);
+    auth.recSalt = recSalt; auth.rec = await hashPass(normRec(newCode), recSalt);
+    auth.fails = 0; auth.lockUntil = 0;
+    saveAuth(); showRecovery(newCode); return;
+  }
+  if (await hashPass(p1, auth.salt) === auth.hash) { auth.fails = 0; auth.lockUntil = 0; saveAuth(); unlockApp(); }
+  else { registerFail('Password galat hai.'); $('lockPass1').value = ''; }
+}
+
+function unlockApp() {
+  unlocked = true;
+  $('lockScreen').classList.remove('show');
+  renderSecurity();
+  if (auth && !auth.rec && !nudged) {
+    nudged = true;
+    setTimeout(() => alert('Recovery code abhi set nahi hai. Settings > Security / Login mein jakar banayein, taake password bhoolne par data na mite.'), 400);
+  }
+}
+function lockNow() { unlocked = false; showLock(); }
+async function tryBiometric() {
+  try { await bioAuth('MotoTrack unlock'); unlockApp(); } catch (e) {}
+}
+
+async function renderSecurity() {
+  const ok = await bioAvailable();
+  $('bioToggle').disabled = !ok;
+  $('bioToggle').checked = !!(auth && auth.bio && ok);
+  $('bioNote').textContent = ok ? 'Phone mein fingerprint/face set hai, isay on kar sakte hain.' : 'Is phone mein fingerprint/face available nahi (ya phone mein set nahi). Password se login chale ga.';
+  $('recNote').textContent = auth && auth.rec ? 'Recovery code set hai (password bhoolne par kaam aaye ga).' : 'Recovery code abhi set nahi hai. Neeche button se banayein.';
+}
+async function toggleBiometric(cb) {
+  if (!auth) return;
+  if (cb.checked) {
+    try { await bioAuth('Fingerprint/Face on karein'); auth.bio = true; }
+    catch (e) { cb.checked = false; auth.bio = false; }
+  } else auth.bio = false;
+  saveAuth();
+}
+async function changePassword() {
+  if (!auth) return;
+  const o = $('oldPass').value, n = $('newPass').value, n2 = $('newPass2').value;
+  if (await hashPass(o, auth.salt) !== auth.hash) return alert('Purana password galat hai.');
+  if (n.length < 4) return alert('Naya password kam az kam 4 harf ya number ka ho.');
+  if (n !== n2) return alert('Naya password dono jagah ek jaisa likhein.');
+  auth.salt = newSalt(); auth.hash = await hashPass(n, auth.salt); saveAuth();
+  $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = '';
+  alert('Password badal gaya.');
+}
+async function makeRecovery() {
+  if (!auth) return;
+  const o = $('oldPass').value;
+  if (await hashPass(o, auth.salt) !== auth.hash) return alert('Pehle upar "Purana Password" mein apna password likhein.');
+  const code = genRecovery();
+  auth.recSalt = newSalt(); auth.rec = await hashPass(normRec(code), auth.recSalt); saveAuth();
+  $('oldPass').value = '';
+  showRecovery(code);
+}
+function forgotPassword() {
+  if (!confirm('Is se app ka saara data (trips, fuel entries) mit jaye ga aur naya password set karna hoga. Kya aap data mita dein?')) return;
+  try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(AUTH_KEY); } catch (e) {}
+  auth = null;
+  state = { ...defaultState, trips: [], fuels: [] };
+  persistState(); renderAll(); showLock();
+}
+
 function exportCSV() {
   let csv = 'RecordType,SlipID_or_Type,Date,Bike,MeterStart_or_Refill,MeterEnd,Distance_km,Rate_PKR,Own_PKR,Relief_PKR,Total_PKR,Liters,EffOwnCost_PKR_L\n';
   state.fuels.forEach(f => {
@@ -689,6 +982,19 @@ $('fuelDateInput').value = nowLocalInput();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state.rateDay !== todayStr()) fetchLiveRate(true); else if (!document.hidden) renderRate(); });
 if (state.rateDay !== todayStr()) fetchLiveRate(true);
 renderAll();
+showLock();
+['lockPass1', 'lockPass2', 'lockRec'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitLock(); }));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (unlocked && auth && Date.now() - hiddenAt > 30000) lockNow();
+});
+document.addEventListener('focusin', e => {
+  const t = e.target;
+  if (t.tagName === 'INPUT' && t.type !== 'checkbox' && t.value === '0') t.value = '';
+});
+document.addEventListener('focusout', e => {
+  if (e.target.id === 'reliefAmountInput' && e.target.value === '') { e.target.value = '0'; previewFuelCalc(); }
+});
 requestGps();
 </script>
 </body>
