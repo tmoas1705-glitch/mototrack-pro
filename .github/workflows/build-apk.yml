@@ -15,10 +15,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
       - run: npm install
       - run: npx cap add android
-      - name: Add location permissions
-        run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
+      - name: Add permissions
+        run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.USE_BIOMETRIC"/></manifest>#' android/app/src/main/AndroidManifest.xml
       - name: Bump version on every build
         run: |
           sed -i -E 's/versionCode [0-9]+/versionCode ${{ github.run_number }}/' android/app/build.gradle
@@ -28,6 +32,41 @@ jobs:
         run: |
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
+      - name: Draw the bike icon
+        run: |
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          S = 1024
+          img = Image.new('RGB', (S, S), '#0b1120')
+          d = ImageDraw.Draw(img)
+          k = 6.6
+          ox = S / 2 - 50 * k
+          oy = S / 2 - 33 * k
+          def P(x, y): return (ox + x * k, oy + y * k)
+          C = '#38bdf8'
+          def line(pts, w):
+              d.line([P(*p) for p in pts], fill=C, width=int(w * k), joint='curve')
+              for p in (pts[0], pts[-1]):
+                  x, y = P(*p); r = w * k / 2
+                  d.ellipse([x - r, y - r, x + r, y + r], fill=C)
+          for cx in (18, 82):
+              x, y = P(cx, 44); r = 12 * k
+              d.ellipse([x - r, y - r, x + r, y + r], outline=C, width=int(4.5 * k))
+              r2 = 2.2 * k
+              d.ellipse([x - r2, y - r2, x + r2, y + r2], fill=C)
+          line([(18, 44), (30, 30), (60, 30)], 3.5)
+          d.polygon([P(34, 32), P(54, 32), P(52, 44), P(38, 44)], fill=C)
+          d.polygon([P(40, 19), P(58, 19), P(64, 26), P(44, 26)], fill=C)
+          line([(22, 22), (38, 22)], 5)
+          line([(62, 28), (82, 44)], 4)
+          line([(60, 28), (58, 14), (68, 14)], 3.5)
+          import os
+          os.makedirs('assets', exist_ok=True)
+          img.save('assets/icon-only.png')
+          PY
+      - name: Generate app icons
+        continue-on-error: true
+        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0b1120' --iconBackgroundColorDark '#0b1120'
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
