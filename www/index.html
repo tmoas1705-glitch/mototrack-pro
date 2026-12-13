@@ -71,14 +71,14 @@
     </div>
     <input type="text" id="lockRec" placeholder="Recovery code (XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" style="display:none;" />
     <input type="password" id="lockPass1" placeholder="Password" autocomplete="off" />
-    <input type="password" id="lockPass2" placeholder="Password dobara likhein" autocomplete="off" style="display:none;" />
-    <button class="btn btn-outline btn-sm" id="showPassBtn" style="margin-bottom:10px;" onclick="toggleShowPass()">Password dikhayein</button>
+    <input type="password" id="lockPass2" placeholder="Enter password again" autocomplete="off" style="display:none;" />
+    <button class="btn btn-outline btn-sm" id="showPassBtn" style="margin-bottom:10px;" onclick="toggleShowPass()">Show password</button>
     <div class="lock-err" id="lockErr"></div>
     <button class="btn btn-primary" id="lockBtn" onclick="submitLock()">Unlock</button>
     <button class="btn btn-warning" id="bioBtn" style="margin-top:8px;display:none;padding:16px;font-size:15px;" onclick="tryBiometric()">Fingerprint / Face se Unlock</button>
-    <button class="btn btn-outline btn-sm" id="forgotBtn" style="margin-top:12px;display:none;" onclick="showForgot()">Password bhool gaye?</button>
-    <button class="btn btn-outline btn-sm" id="backBtn" style="margin-top:12px;display:none;" onclick="showLock()">Wapas</button>
-    <button class="btn btn-danger btn-sm" id="wipeBtn" style="margin-top:8px;display:none;" onclick="forgotPassword()">Recovery code nahi hai: data mita kar reset karein</button>
+    <button class="btn btn-outline btn-sm" id="forgotBtn" style="margin-top:12px;display:none;" onclick="showForgot()">Forgot password?</button>
+    <button class="btn btn-outline btn-sm" id="backBtn" style="margin-top:12px;display:none;" onclick="showLock()">Back</button>
+    <button class="btn btn-danger btn-sm" id="wipeBtn" style="margin-top:8px;display:none;" onclick="forgotPassword()">No recovery code: erase data and reset</button>
   </div>
 </div>
 
@@ -115,7 +115,7 @@
   <div class="card">
     <div class="card-title"><span>Start / End Trip Tracker</span><span id="gpsStatusBadge" style="font-size:11px;color:var(--warning);">GPS: Checking...</span></div>
     <div id="gpsHelpBanner" class="banner">
-      <span id="gpsHelpText">GPS agar browser mein Off/Blocked ho to Chrome address bar ke lock icon &gt; Permissions &gt; Location ko Allow karein, ya neeche manual meter/km fallback use karein.</span>
+      <span id="gpsHelpText">If GPS is off or blocked, allow Location permission for this app in your phone settings, or use the manual meter/km option below.</span>
       <div style="margin-top:8px;"><button class="btn btn-warning btn-sm" onclick="requestGps()">Check / Request GPS</button></div>
     </div>
     <div id="lastTripBanner" class="banner ok" style="display:none;"></div>
@@ -151,7 +151,7 @@
       <div><b>Petrol rate (Pakistan):</b> Rs <span id="snapRate">315</span>/L</div>
       <div class="log-meta" id="snapDate"></div>
       <div class="row" style="margin-top:8px;">
-        <input type="text" inputmode="decimal" id="newRateInput" placeholder="Naya rate (PKR/L)" style="margin-bottom:0;" />
+        <input type="text" inputmode="decimal" id="newRateInput" placeholder="New rate (PKR/L)" style="margin-bottom:0;" />
         <button class="btn btn-success btn-sm" onclick="saveNewRate()">Update Rate</button>
       </div>
       <div style="margin-top:8px;display:flex;gap:8px;">
@@ -228,11 +228,11 @@
     <label><input type="checkbox" id="bioToggle" style="width:auto;margin:0 8px 0 0;vertical-align:middle;" onchange="toggleBiometric(this)" /> Fingerprint / Face unlock</label>
     <div class="log-meta" id="bioNote" style="margin:6px 0 8px;"></div>
     <div class="log-meta" id="recNote" style="margin:0 0 12px;"></div>
-    <label>Purana Password</label><input type="password" id="oldPass" />
-    <label>Naya Password (kam az kam 4 harf ya number)</label><input type="password" id="newPass" />
-    <label>Naya Password dobara</label><input type="password" id="newPass2" />
+    <label>Current Password</label><input type="password" id="oldPass" />
+    <label>New Password (at least 4 characters)</label><input type="password" id="newPass" />
+    <label>New Password again</label><input type="password" id="newPass2" />
     <button class="btn btn-success" onclick="changePassword()">Change Password</button>
-    <button class="btn btn-warning" style="margin-top:8px;" onclick="makeRecovery()">Naya Recovery Code Banayein (upar Purana Password likhein)</button>
+    <button class="btn btn-warning" style="margin-top:8px;" onclick="makeRecovery()">Create New Recovery Code (enter Current Password above first)</button>
     <button class="btn btn-outline" style="margin-top:8px;" onclick="lockNow()">Lock App Now</button>
   </div>
   <div class="card">
@@ -250,7 +250,7 @@ let gpsWatchId = null;
 let rateEdited = false;
 let lastGeoAt = 0, autoEndName = '';
 function rateTyped() { rateEdited = true; }
-const APP_VERSION = 'v5';
+const APP_VERSION = 'v6';
 const $ = id => document.getElementById(id);
 
 function loadState() {
@@ -407,7 +407,7 @@ async function endTrip() {
   if (!isNaN(endMVal) && endMVal > startM) dist = endMVal - startM;
   else if (!isNaN(directKmVal) && directKmVal > 0) dist = directKmVal;
   else if (state.activeTrip.gpsKm > 0) dist = state.activeTrip.gpsKm;
-  else return alert('End meter reading ya trip distance (km) darj karein.');
+  else return alert('Enter the end meter reading or the trip distance (km).');
 
   dist = +dist.toFixed(2);
   const finalMeter = +(startM + dist).toFixed(2);
@@ -425,7 +425,7 @@ async function endTrip() {
   $('tripEndMeter').value = ''; $('tripDirectKm').value = ''; $('endLocInput').value = '';
   const banner = $('lastTripBanner');
   banner.style.display = 'block';
-  banner.textContent = `Last trip me aap ${dist.toFixed(2)} km chale (Fuel est: ${fuelUsed.toFixed(2)} L)`;
+  banner.textContent = `You rode ${dist.toFixed(2)} km on this trip (est. fuel: ${fuelUsed.toFixed(2)} L)`;
   persistState(); renderAll();
 }
 
@@ -446,13 +446,13 @@ function renderRate() {
   $('snapDate').textContent = 'Last updated: ' + state.rateDay;
   $('liveRateBox').className = 'banner' + (stale ? '' : ' ok');
   $('rateNote').textContent = stale
-    ? 'Naya din shuru ho gaya hai. Aaj ka rate OGRA se dekh kar Update Rate karein (rate roz badalta hai).'
-    : 'Aaj ka rate save hai.';
+    ? 'A new day has started. Check today’s rate on OGRA and tap Update Rate (rates change daily).'
+    : 'Today’s rate is saved.';
 }
 
 function saveNewRate() {
   const v = parseFloat($('newRateInput').value);
-  if (!v || v <= 0) return alert('Valid rate darj karein.');
+  if (!v || v <= 0) return alert('Enter a valid rate.');
   state.rateValue = v;
   state.rateDay = todayStr();
   state.defaultRate = v;
@@ -480,13 +480,13 @@ async function fetchLiveRate(silent) {
         state.rateValue = v; state.rateDay = todayStr(); state.defaultRate = v;
         if (!silent || !rateEdited) { $('fuelRateInput').value = v; rateEdited = false; }
         persistState(); renderAll();
-        $('rateNote').textContent = 'Live rate mil gaya: Rs ' + v.toFixed(2) + ' (' + new URL(s.url).hostname + ')';
+        $('rateNote').textContent = 'Live rate found: Rs ' + v.toFixed(2) + ' (' + new URL(s.url).hostname + ')';
         return true;
       }
     } catch (e) {}
   }
   renderRate();
-  $('rateNote').textContent = 'Live rate nahi mila (net ya source ka masla). Saved rate use ho raha hai, ya Update Rate se khud likhein.';
+  $('rateNote').textContent = 'Could not get the live rate (internet or source issue). Using the saved rate, or enter it yourself with Update Rate.';
   return false;
 }
 
@@ -557,8 +557,8 @@ function saveFuelEntry() {
   const own = mode === 'relief_only' ? 0 : (parseFloat($('ownAmountInput').value) || 0);
   const relief = parseFloat($('reliefAmountInput').value) || 0;
   const total = own + relief;
-  if (!rate || rate <= 0) return alert('Valid fuel rate darj karein.');
-  if (total <= 0) return alert('Own ya Relief amount darj karein.');
+  if (!rate || rate <= 0) return alert('Enter a valid fuel rate.');
+  if (total <= 0) return alert('Enter an Own Paid or Relief amount.');
 
   const liters = +(total / rate).toFixed(2);
   const effOwnCost = liters > 0 ? +(own / liters).toFixed(2) : 0;
@@ -607,7 +607,7 @@ function saveSettings() {
 }
 
 function resetAllData() {
-  if (!confirm('Kya aap tamam records reset karke meter 1 km par wapas lana chahte hain?')) return;
+  if (!confirm('Reset all records and set the meter back to 1 km?')) return;
   stopGpsWatch();
   state = { ...defaultState, trips: [], fuels: [] };
   persistState(); renderAll();
@@ -629,8 +629,8 @@ async function shareText(title, text) {
     throw new Error('no share');
   } catch (e) {
     if (e && /cancel/i.test(String(e.message || e))) return;
-    try { await navigator.clipboard.writeText(text); alert('Text copy ho gaya. WhatsApp mein paste karke bhej dein.'); }
-    catch (e2) { alert('Share nahi ho saka.'); }
+    try { await navigator.clipboard.writeText(text); alert('Text copied. Paste it into WhatsApp to send.'); }
+    catch (e2) { alert('Could not share.'); }
   }
 }
 
@@ -652,7 +652,7 @@ function slipText(f) {
 
 function shareSlip(id) {
   const f = state.fuels.find(x => x.id === id);
-  if (!f) return alert('Pehle fuel entry save karein.');
+  if (!f) return alert('Save a fuel entry first.');
   shareText('Fuel Slip ' + f.slipId, slipText(f));
 }
 
@@ -757,7 +757,7 @@ function setLockUI(o) {
   $('lockPass2').style.display = o.p2 ? 'block' : 'none';
   $('lockPass1').placeholder = o.p1ph || 'Password';
   $('lockPass1').type = 'password'; $('lockPass2').type = 'password';
-  $('showPassBtn').textContent = 'Password dikhayein';
+  $('showPassBtn').textContent = 'Show password';
   $('showPassBtn').style.display = o.p1 ? 'block' : 'none';
   $('lockBtn').style.display = o.btn ? 'block' : 'none';
   $('lockBtn').textContent = o.btn || '';
@@ -771,17 +771,17 @@ function setLockUI(o) {
 function toggleShowPass() {
   const t = $('lockPass1').type === 'password' ? 'text' : 'password';
   $('lockPass1').type = t; $('lockPass2').type = t;
-  $('showPassBtn').textContent = t === 'text' ? 'Password chupayein' : 'Password dikhayein';
+  $('showPassBtn').textContent = t === 'text' ? 'Hide password' : 'Show password';
 }
 
 function showLock() {
   $('lockScreen').classList.add('show');
   if (!auth) {
     lockMode = 'setup';
-    setLockUI({ title: 'Password set karein', msg: 'Pehli dafa password set karein. App kholne par yeh password poocha jaye ga.', p1: true, p2: true, p1ph: 'Naya password (kam az kam 4)', btn: 'Set Password' });
+    setLockUI({ title: 'Set a password', msg: 'Set a password the first time. The app will ask for it every time you open it.', p1: true, p2: true, p1ph: 'New password (at least 4)', btn: 'Set Password' });
   } else {
     lockMode = 'unlock';
-    setLockUI({ title: 'MotoTrack Pro', msg: 'App kholne ke liye password likhein.', p1: true, btn: 'Unlock', forgot: true, bio: !!auth.bio });
+    setLockUI({ title: 'MotoTrack Pro', msg: 'Enter your password to open the app.', p1: true, btn: 'Unlock', forgot: true, bio: !!auth.bio });
     if (auth.bio) tryBiometric();
   }
 }
@@ -789,27 +789,27 @@ function showLock() {
 function showForgot() {
   lockMode = 'forgot';
   if (auth && auth.rec) {
-    setLockUI({ title: 'Password Reset', msg: 'Apna recovery code aur naya password likhein. Aap ka data mehfooz rahe ga.', recInput: true, p1: true, p2: true, p1ph: 'Naya password (kam az kam 4)', btn: 'Password Reset Karein', back: true, wipe: true });
+    setLockUI({ title: 'Password Reset', msg: 'Enter your recovery code and a new password. Your data stays safe.', recInput: true, p1: true, p2: true, p1ph: 'New password (at least 4)', btn: 'Reset Password', back: true, wipe: true });
   } else {
-    setLockUI({ title: 'Password Reset', msg: 'Is app mein recovery code set nahi tha, is liye ab sirf data mita kar naya password ban sakta hai.', back: true, wipe: true });
+    setLockUI({ title: 'Password Reset', msg: 'This app has no recovery code, so the only option is to erase all data and set a new password.', back: true, wipe: true });
   }
 }
 
 function showRecovery(code) {
   lockMode = 'showrec';
   $('lockScreen').classList.add('show');
-  setLockUI({ title: 'Recovery Code', msg: 'Yeh code mehfooz kar lein (screenshot ya copy). Password bhool jayein to isi se naya password banega aur data bacha rahe ga. Yeh code dobara nahi dikhaya jaye ga.', rec: true, btn: 'Maine code save kar liya' });
+  setLockUI({ title: 'Recovery Code', msg: 'Save this code (screenshot or copy). If you forget your password, this code lets you set a new one and keeps your data. It will not be shown again.', rec: true, btn: 'I have saved the code' });
   $('recCode').textContent = code;
 }
 async function copyRec() {
-  try { await navigator.clipboard.writeText($('recCode').textContent); alert('Recovery code copy ho gaya.'); }
-  catch (e) { alert('Copy nahi ho saka. Code ka screenshot le lein.'); }
+  try { await navigator.clipboard.writeText($('recCode').textContent); alert('Recovery code copied.'); }
+  catch (e) { alert('Could not copy. Take a screenshot of the code.'); }
 }
 function shareRec() { shareText('MotoTrack Recovery Code', 'MotoTrack Pro recovery code: ' + $('recCode').textContent); }
 
 function registerFail(msg) {
   auth.fails = (auth.fails || 0) + 1;
-  if (auth.fails >= 5) { auth.fails = 0; auth.lockUntil = Date.now() + 30000; msg += ' 5 dafa galat hua, 30 second intezar karein.'; }
+  if (auth.fails >= 5) { auth.fails = 0; auth.lockUntil = Date.now() + 30000; msg += ' Wrong 5 times. Please wait 30 seconds.'; }
   saveAuth();
   $('lockErr').textContent = msg;
 }
@@ -819,20 +819,20 @@ async function submitLock() {
   const p1 = $('lockPass1').value;
   if (lockMode === 'setup') {
     const p2 = $('lockPass2').value;
-    if (p1.length < 4) { $('lockErr').textContent = 'Kam az kam 4 harf ya number likhein.'; return; }
-    if (p1 !== p2) { $('lockErr').textContent = 'Dono password mukhtalif hain.'; return; }
+    if (p1.length < 4) { $('lockErr').textContent = 'Enter at least 4 characters.'; return; }
+    if (p1 !== p2) { $('lockErr').textContent = 'The two passwords do not match.'; return; }
     const salt = newSalt(), recSalt = newSalt(), code = genRecovery();
     auth = { salt, hash: await hashPass(p1, salt), recSalt, rec: await hashPass(normRec(code), recSalt), bio: false, fails: 0, lockUntil: 0 };
     saveAuth(); showRecovery(code); return;
   }
   const wait = auth && auth.lockUntil ? auth.lockUntil - Date.now() : 0;
-  if (wait > 0) { $('lockErr').textContent = Math.ceil(wait / 1000) + ' second baad dobara koshish karein.'; return; }
+  if (wait > 0) { $('lockErr').textContent = 'Try again in ' + Math.ceil(wait / 1000) + ' seconds.'; return; }
   if (lockMode === 'forgot') {
     const code = normRec($('lockRec').value), p2 = $('lockPass2').value;
-    if (code.length !== 12) { $('lockErr').textContent = 'Recovery code 12 harf/number ka hota hai (XXXX-XXXX-XXXX).'; return; }
-    if (p1.length < 4) { $('lockErr').textContent = 'Naya password kam az kam 4 harf ya number ka ho.'; return; }
-    if (p1 !== p2) { $('lockErr').textContent = 'Naya password dono jagah ek jaisa likhein.'; return; }
-    if (await hashPass(code, auth.recSalt) !== auth.rec) { registerFail('Recovery code galat hai.'); return; }
+    if (code.length !== 12) { $('lockErr').textContent = 'The recovery code has 12 letters/numbers (XXXX-XXXX-XXXX).'; return; }
+    if (p1.length < 4) { $('lockErr').textContent = 'The new password must be at least 4 characters.'; return; }
+    if (p1 !== p2) { $('lockErr').textContent = 'Enter the same new password in both boxes.'; return; }
+    if (await hashPass(code, auth.recSalt) !== auth.rec) { registerFail('Wrong recovery code.'); return; }
     const salt = newSalt(), recSalt = newSalt(), newCode = genRecovery();
     auth.salt = salt; auth.hash = await hashPass(p1, salt);
     auth.recSalt = recSalt; auth.rec = await hashPass(normRec(newCode), recSalt);
@@ -840,7 +840,7 @@ async function submitLock() {
     saveAuth(); showRecovery(newCode); return;
   }
   if (await hashPass(p1, auth.salt) === auth.hash) { auth.fails = 0; auth.lockUntil = 0; saveAuth(); unlockApp(); }
-  else { registerFail('Password galat hai.'); $('lockPass1').value = ''; }
+  else { registerFail('Wrong password.'); $('lockPass1').value = ''; }
 }
 
 function unlockApp() {
@@ -849,7 +849,7 @@ function unlockApp() {
   renderSecurity();
   if (auth && !auth.rec && !nudged) {
     nudged = true;
-    setTimeout(() => alert('Recovery code abhi set nahi hai. Settings > Security / Login mein jakar banayein, taake password bhoolne par data na mite.'), 400);
+    setTimeout(() => alert('No recovery code is set yet. Go to Settings > Security / Login and create one, so you do not lose your data if you forget your password.'), 400);
   }
 }
 function lockNow() { unlocked = false; showLock(); }
@@ -861,13 +861,13 @@ async function renderSecurity() {
   const ok = await bioAvailable();
   $('bioToggle').disabled = !ok;
   $('bioToggle').checked = !!(auth && auth.bio && ok);
-  $('bioNote').textContent = ok ? 'Phone mein fingerprint/face set hai, isay on kar sakte hain.' : 'Is phone mein fingerprint/face available nahi (ya phone mein set nahi). Password se login chale ga.';
-  $('recNote').textContent = auth && auth.rec ? 'Recovery code set hai (password bhoolne par kaam aaye ga).' : 'Recovery code abhi set nahi hai. Neeche button se banayein.';
+  $('bioNote').textContent = ok ? 'Fingerprint/face is set up on this phone. You can turn it on.' : 'Fingerprint/face is not available on this phone (or not set up in phone settings). Login will use your password.';
+  $('recNote').textContent = auth && auth.rec ? 'A recovery code is set (it helps if you forget your password).' : 'No recovery code yet. Create one with the button below.';
 }
 async function toggleBiometric(cb) {
   if (!auth) return;
   if (cb.checked) {
-    try { await bioAuth('Fingerprint/Face on karein'); auth.bio = true; }
+    try { await bioAuth('Turn on fingerprint/face'); auth.bio = true; }
     catch (e) { cb.checked = false; auth.bio = false; }
   } else auth.bio = false;
   saveAuth();
@@ -875,24 +875,24 @@ async function toggleBiometric(cb) {
 async function changePassword() {
   if (!auth) return;
   const o = $('oldPass').value, n = $('newPass').value, n2 = $('newPass2').value;
-  if (await hashPass(o, auth.salt) !== auth.hash) return alert('Purana password galat hai.');
-  if (n.length < 4) return alert('Naya password kam az kam 4 harf ya number ka ho.');
-  if (n !== n2) return alert('Naya password dono jagah ek jaisa likhein.');
+  if (await hashPass(o, auth.salt) !== auth.hash) return alert('Current password is wrong.');
+  if (n.length < 4) return alert('The new password must be at least 4 characters.');
+  if (n !== n2) return alert('Enter the same new password in both boxes.');
   auth.salt = newSalt(); auth.hash = await hashPass(n, auth.salt); saveAuth();
   $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = '';
-  alert('Password badal gaya.');
+  alert('Password changed.');
 }
 async function makeRecovery() {
   if (!auth) return;
   const o = $('oldPass').value;
-  if (await hashPass(o, auth.salt) !== auth.hash) return alert('Pehle upar "Purana Password" mein apna password likhein.');
+  if (await hashPass(o, auth.salt) !== auth.hash) return alert('First enter your current password in the "Current Password" box above.');
   const code = genRecovery();
   auth.recSalt = newSalt(); auth.rec = await hashPass(normRec(code), auth.recSalt); saveAuth();
   $('oldPass').value = '';
   showRecovery(code);
 }
 function forgotPassword() {
-  if (!confirm('Is se app ka saara data (trips, fuel entries) mit jaye ga aur naya password set karna hoga. Kya aap data mita dein?')) return;
+  if (!confirm('This will erase all app data (trips, fuel entries) and you will have to set a new password. Erase the data?')) return;
   try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(AUTH_KEY); } catch (e) {}
   auth = null;
   state = { ...defaultState, trips: [], fuels: [] };
@@ -908,7 +908,7 @@ function exportCSV() {
     csv += `TRIP,"${t.type}","${t.date}","${state.bikeNo}",${t.startMeter},${t.endMeter},${t.distance},,,,,${t.fuelUsed},\n`;
   });
   if (isNative()) {
-    shareFileNative(`${state.bikeNo}_MotoTrack_Statement.csv`, csv).catch(e => { if (!/cancel/i.test(String(e.message || e))) alert('CSV share nahi ho saka: ' + (e.message || e)); });
+    shareFileNative(`${state.bikeNo}_MotoTrack_Statement.csv`, csv).catch(e => { if (!/cancel/i.test(String(e.message || e))) alert('Could not share the CSV: ' + (e.message || e)); });
     return;
   }
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
