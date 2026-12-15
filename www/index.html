@@ -52,6 +52,8 @@
   .pill { font-size:10px; padding:2px 7px; border-radius:999px; font-weight:700; white-space:nowrap; }
   .pill-own { background:rgba(56,189,248,.15); color:var(--primary); }
   .pill-relief { background:rgba(34,197,94,.15); color:var(--success); }
+  .overlay { position:fixed; inset:0; z-index:9000; background:rgba(5,10,20,.88); display:none; align-items:center; justify-content:center; padding:16px; }
+  .overlay.show { display:flex; }
   #lockScreen { position:fixed; inset:0; z-index:9999; background:#0b1120; display:none; align-items:center; justify-content:center; padding:24px; }
   #lockScreen.show { display:flex; }
   .lock-box { width:100%; max-width:360px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:22px; text-align:center; max-height:92vh; overflow:auto; }
@@ -83,6 +85,21 @@
     <button class="btn btn-outline btn-sm" id="forgotBtn" style="margin-top:12px;display:none;" onclick="showForgot()">Forgot password?</button>
     <button class="btn btn-outline btn-sm" id="backBtn" style="margin-top:12px;display:none;" onclick="showLock()">Back</button>
     <button class="btn btn-danger btn-sm" id="wipeBtn" style="margin-top:8px;display:none;" onclick="forgotPassword()">No recovery code: erase data and reset</button>
+  </div>
+</div>
+
+<div id="tripSummary" class="overlay">
+  <div class="lock-box" style="text-align:left;">
+    <h2 style="text-align:center;">Trip Summary</h2>
+    <p id="tsTime" style="text-align:center;"></p>
+    <label>From</label><input type="text" id="tsFrom" />
+    <label>To</label><input type="text" id="tsTo" />
+    <label>Distance travelled (km)</label><input type="text" inputmode="decimal" id="tsDist" oninput="tsSync('dist')" />
+    <label>New meter reading (km)</label><input type="text" inputmode="decimal" id="tsMeter" oninput="tsSync('meter')" />
+    <div class="log-meta" id="tsInfo" style="margin-bottom:12px;"></div>
+    <p style="font-size:13px;color:#fff;margin-bottom:10px;">Add this distance to the current meter reading?</p>
+    <button class="btn btn-success" onclick="confirmTrip()">Yes, add to meter</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="closeSummary()">Back (keep trip running)</button>
   </div>
 </div>
 
@@ -136,13 +153,7 @@
       <div class="stat-box" style="margin-bottom:10px;"><div class="stat-label">Active Trip Live Distance</div><div class="stat-val" id="liveTripDist">0.00 km</div><div class="stat-sub" id="liveTripInfo">Started at 1.00 km</div></div>
       <label>End Location (Auto GPS or Manual)</label>
       <input type="text" id="endLocInput" placeholder="e.g. Office" />
-      <details style="margin-bottom:10px;"><summary class="log-meta" style="cursor:pointer;margin-bottom:8px;">Manual correction (optional)</summary>
-      <div class="row">
-        <div><label>End Meter Reading (km)</label><input type="number" id="tripEndMeter" step="0.01" oninput="syncTripFallback('meter')" placeholder="e.g. 13.5" /></div>
-        <div><label>OR Direct Trip KM</label><input type="number" id="tripDirectKm" step="0.01" oninput="syncTripFallback('km')" placeholder="e.g. 12.5" /></div>
-      </div>
-      </details>
-      <div class="row">
+            <div class="row">
         <button class="btn btn-danger" id="endTripBtn" onclick="endTrip()">End &amp; Save Trip</button>
         <button class="btn btn-outline" onclick="cancelTrip()">Cancel</button>
       </div>
@@ -256,7 +267,7 @@ let gpsWatchId = null;
 let rateEdited = false;
 let lastGeoAt = 0, autoEndName = '';
 function rateTyped() { rateEdited = true; }
-const APP_VERSION = 'v8';
+const APP_VERSION = 'v10';
 const $ = id => document.getElementById(id);
 
 function loadState() {
@@ -397,8 +408,46 @@ function updateEndName() {
   }).catch(() => { geoBusy = false; });
 }
 
+let bgWatcherId = null;
+function bgPlugin() {
+  try { const C = window.Capacitor; return (isNative() && C.Plugins && C.Plugins.BackgroundGeolocation) || null; } catch (e) { return null; }
+}
+function removeBgWatcher() {
+  const id = bgWatcherId;
+  bgWatcherId = null;
+  const bg = bgPlugin();
+  if (bg && id && id !== 'pending') { try { bg.removeWatcher({ id }); } catch (e) {} }
+}
+async function ensureNotifPermission() {
+  try {
+    const ln = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
+    if (!ln) return;
+    const st = await ln.checkPermissions();
+    if (st && st.display !== 'granted') await ln.requestPermissions();
+  } catch (e) {}
+}
+
 function startGpsWatch() {
-  if (!navigator.geolocation || gpsWatchId !== null) return;
+  if (gpsWatchId !== null || bgWatcherId !== null) return;
+  const bg = bgPlugin();
+  if (bg) {
+    try {
+      bgWatcherId = 'pending';
+      const r = bg.addWatcher({
+        backgroundTitle: 'MotoTrack trip in progress',
+        backgroundMessage: 'Recording your trip distance. Tap to open the app.',
+        requestPermissions: true, stale: false, distanceFilter: 5
+      }, (loc, err) => {
+        if (err || !loc || !state.activeTrip) return;
+        addGpsPoint({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy }, timestamp: loc.time || Date.now() });
+        updateEndName();
+        persistState(); renderTripState();
+      });
+      Promise.resolve(r).then(id => { bgWatcherId = id; if (!state.activeTrip) removeBgWatcher(); }).catch(() => { bgWatcherId = null; });
+      return;
+    } catch (e) { bgWatcherId = null; }
+  }
+  if (!navigator.geolocation) return;
   gpsWatchId = navigator.geolocation.watchPosition(pos => {
     if (!state.activeTrip) return;
     addGpsPoint(pos);
@@ -413,6 +462,7 @@ async function startTrip() {
   const btn = $('startTripBtn');
   btn.disabled = true; btn.textContent = 'Getting your location...';
   try {
+    await ensureNotifPermission();
     const sMeter = parseFloat($('tripStartMeter').value);
     const startMeter = isNaN(sMeter) ? state.currentMeter : sMeter;
     const manual = !!$('startLocInput').dataset.manual && $('startLocInput').value.trim();
@@ -423,7 +473,7 @@ async function startTrip() {
     let startLoc = manual ? $('startLocInput').value.trim() : '';
     if (!startLoc && pos) startLoc = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
     state.activeTrip = {
-      startTime: stamp, startMeter: +startMeter.toFixed(2), startLoc: startLoc || 'Start Point', gpsKm: 0,
+      startTime: stamp, startTs: Date.now(), startMeter: +startMeter.toFixed(2), startLoc: startLoc || 'Start Point', gpsKm: 0,
       lastLat: good ? pos.coords.latitude : null, lastLon: good ? pos.coords.longitude : null, lastTs: good ? pos.timestamp : 0,
       curLat: pos ? pos.coords.latitude : null, curLon: pos ? pos.coords.longitude : null, acc: pos ? Math.round(pos.coords.accuracy || 0) : 0
     };
@@ -454,49 +504,85 @@ function syncTripFallback(source) {
 
 function stopGpsWatch() {
   autoEndName = ''; geoLast = null; lastGeoAt = 0; geoBusy = false;
+  removeBgWatcher();
   if (gpsWatchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
 }
+
+let pendingEnd = null;
 
 async function endTrip() {
   if (!state.activeTrip || ending) return;
   ending = true;
   const btn = $('endTripBtn');
-  btn.disabled = true; btn.textContent = 'Saving...';
+  btn.disabled = true; btn.textContent = 'Checking location...';
   try {
     const t = state.activeTrip;
-    const startM = t.startMeter;
     try { addGpsPoint(await getPos(5000)); } catch (e) {}
-    const endMVal = parseFloat($('tripEndMeter').value);
-    const directKmVal = parseFloat($('tripDirectKm').value);
-    let dist = t.gpsKm;
-    if (!isNaN(endMVal) && endMVal > startM) dist = endMVal - startM;
-    else if (!isNaN(directKmVal) && directKmVal > 0) dist = directKmVal;
-    dist = +dist.toFixed(2);
-    const finalMeter = +(startM + dist).toFixed(2);
-    let endLoc = $('endLocInput').value.trim();
-    if ((!endLoc || isCoords(endLoc)) && t.curLat !== undefined && t.curLat !== null) {
-      const n = await placeName(t.curLat, t.curLon);
-      if (n) endLoc = n;
-    }
-    endLoc = endLoc || 'Destination';
-    const fuelUsed = +(dist / state.mileage).toFixed(2);
-    state.trips.unshift({ id: Date.now(), date: new Date().toLocaleString(), type: 'Start/End Trip', from: t.startLoc, to: endLoc, startMeter: startM, endMeter: finalMeter, distance: dist, fuelUsed });
-    state.currentMeter = finalMeter;
-    state.activeTrip = null;
-    stopGpsWatch();
-    $('tripEndMeter').value = ''; $('tripDirectKm').value = ''; $('endLocInput').value = ''; $('endLocInput').dataset.manual = '';
-    $('startLocInput').value = ''; $('startLocInput').dataset.manual = '';
-    const banner = $('lastTripBanner');
-    banner.style.display = 'block';
-    banner.textContent = dist > 0
-      ? `You rode ${dist.toFixed(2)} km on this trip (est. fuel: ${fuelUsed.toFixed(2)} L)`
-      : 'GPS did not detect any movement on this trip (0.00 km).';
-    persistState(); renderAll();
-    requestGps();
+    const manual = !!$('endLocInput').dataset.manual && $('endLocInput').value.trim();
+    let endLoc = manual ? $('endLocInput').value.trim() : '';
+    if (!endLoc && t.curLat !== undefined && t.curLat !== null) endLoc = (await placeName(t.curLat, t.curLon)) || '';
+    if (!endLoc) endLoc = autoEndName || (t.curLat !== undefined && t.curLat !== null ? `${t.curLat.toFixed(5)}, ${t.curLon.toFixed(5)}` : 'Destination');
+    pendingEnd = { dist: +t.gpsKm.toFixed(2), endLoc, startLoc: t.startLoc, startMeter: t.startMeter, startTs: t.startTs || 0 };
+    showTripSummary();
   } finally {
     ending = false;
     btn.disabled = false; btn.innerHTML = 'End &amp; Save Trip';
   }
+}
+
+function showTripSummary() {
+  const p = pendingEnd;
+  const mins = p.startTs ? Math.max(1, Math.round((Date.now() - p.startTs) / 60000)) : 0;
+  $('tsTime').textContent = mins ? `Trip time: ${mins} min` : '';
+  $('tsFrom').value = p.startLoc;
+  $('tsTo').value = p.endLoc;
+  $('tsDist').value = p.dist.toFixed(2);
+  $('tsMeter').value = (p.startMeter + p.dist).toFixed(2);
+  tsSync('dist');
+  $('tripSummary').classList.add('show');
+}
+
+function tsSync(src) {
+  const p = pendingEnd;
+  if (!p) return;
+  if (src === 'dist') {
+    const d = parseFloat($('tsDist').value);
+    if (!isNaN(d) && d >= 0) $('tsMeter').value = (p.startMeter + d).toFixed(2);
+  } else {
+    const m = parseFloat($('tsMeter').value);
+    if (!isNaN(m) && m >= p.startMeter) $('tsDist').value = (m - p.startMeter).toFixed(2);
+  }
+  const d = parseFloat($('tsDist').value) || 0;
+  $('tsInfo').textContent = `Meter now ${state.currentMeter.toFixed(2)} km → new ${(p.startMeter + d).toFixed(2)} km • Est. fuel ${(d / state.mileage).toFixed(2)} L`;
+}
+
+function closeSummary() {
+  $('tripSummary').classList.remove('show');
+  pendingEnd = null;
+}
+
+function confirmTrip() {
+  const p = pendingEnd;
+  if (!p || !state.activeTrip) return closeSummary();
+  const d = parseFloat($('tsDist').value);
+  if (isNaN(d) || d < 0) return alert('Enter a valid distance.');
+  const dist = +d.toFixed(2);
+  const finalMeter = +(p.startMeter + dist).toFixed(2);
+  const from = $('tsFrom').value.trim() || p.startLoc;
+  const to = $('tsTo').value.trim() || p.endLoc;
+  const fuelUsed = +(dist / state.mileage).toFixed(2);
+  state.trips.unshift({ id: Date.now(), date: new Date().toLocaleString(), type: 'Start/End Trip', from, to, startMeter: p.startMeter, endMeter: finalMeter, distance: dist, fuelUsed });
+  state.currentMeter = finalMeter;
+  state.activeTrip = null;
+  stopGpsWatch();
+  $('endLocInput').value = ''; $('endLocInput').dataset.manual = '';
+  $('startLocInput').value = ''; $('startLocInput').dataset.manual = '';
+  const banner = $('lastTripBanner');
+  banner.style.display = 'block';
+  banner.textContent = `Saved: ${from} → ${to}, ${dist.toFixed(2)} km. Meter updated to ${finalMeter.toFixed(2)} km.`;
+  closeSummary();
+  persistState(); renderAll();
+  requestGps();
 }
 
 function cancelTrip() {
@@ -1023,7 +1109,7 @@ function renderTripState() {
     $('tripStartPanel').style.display = 'none';
     $('tripActivePanel').style.display = 'block';
     $('liveTripDist').textContent = `${state.activeTrip.gpsKm.toFixed(2)} km`;
-    $('liveTripInfo').textContent = `Started at ${state.activeTrip.startMeter.toFixed(2)} km (${state.activeTrip.startLoc})` + (state.activeTrip.acc ? ` • GPS ±${state.activeTrip.acc} m` : '');
+    $('liveTripInfo').textContent = `Started at ${state.activeTrip.startMeter.toFixed(2)} km (${state.activeTrip.startLoc})` + (state.activeTrip.acc ? ` • GPS ±${state.activeTrip.acc} m` : '') + (bgWatcherId ? ' • background tracking on' : '');
   } else {
     $('tripStartPanel').style.display = 'block';
     $('tripActivePanel').style.display = 'none';
