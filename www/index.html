@@ -104,12 +104,27 @@
   </div>
 </div>
 
+<div id="restoreScreen" class="overlay" style="z-index:9500;">
+  <div class="lock-box" style="text-align:left;">
+    <h2 style="text-align:center;">Restore My Data</h2>
+    <p style="text-align:center;">Paste the Backup Code you copied from Settings in your old app, then enter the same bike number and mobile number.</p>
+    <label>Backup code</label>
+    <textarea id="rsCode" rows="5" placeholder="MT1:..." style="width:100%;background:#0b1324;color:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 12px;font-size:13px;margin-bottom:8px;outline:none;word-break:break-all;"></textarea>
+    <button class="btn btn-outline btn-sm" style="margin-bottom:10px;" onclick="pasteBackup()">Paste from clipboard</button>
+    <label>Bike registration number</label><input type="text" id="rsBike" autocapitalize="characters" autocomplete="off" />
+    <label>Mobile number</label><input type="tel" inputmode="numeric" id="rsMobile" maxlength="15" oninput="this.value=this.value.replace(/[^0-9+]/g,'')" />
+    <div class="lock-err" id="rsErr"></div>
+    <button class="btn btn-primary" id="rsBtn" onclick="doRestore()">Restore My Data</button>
+    <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="hideRestore()">Back</button>
+  </div>
+</div>
+
 <div id="setupScreen" class="overlay">
   <div class="lock-box" style="text-align:left;">
     <div class="lock-logo"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="MotoTrack Pro"><defs><linearGradient id="lgs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#lgs)"/><g transform="translate(54 56) scale(0.5) translate(-95 -70)"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g></g></svg></div>
     <h2 id="suTitle" style="text-align:center;">Welcome to MotoTrack Pro</h2>
     <p id="suMsg" style="text-align:center;"></p>
-    <label>Owner name</label><input type="text" id="suName" autocapitalize="words" autocomplete="off" placeholder="e.g. Ali Khan" />
+    <label>Owner name</label><input type="text" id="suName" autocapitalize="words" autocomplete="off" placeholder="e.g. Ali Khan" oninput="capName(this)" />
     <label>Bike registration number</label><input type="text" id="suBike" autocapitalize="characters" autocomplete="off" placeholder="e.g. KOC-1234" />
     <label>Registration date (optional)</label><input type="date" id="suRegDate" />
     <label>Mobile number</label><input type="tel" inputmode="numeric" id="suMobile" maxlength="15" placeholder="03001234567" oninput="this.value=this.value.replace(/[^0-9+]/g,'')" />
@@ -122,6 +137,7 @@
     </div>
     <div class="lock-err" id="suErr"></div>
     <button class="btn btn-primary" id="suBtn" onclick="submitSetup()">Create Profile</button>
+    <button class="btn btn-outline" id="suRestoreBtn" style="margin-top:10px;" onclick="showRestore()">I already have an account: restore my data</button>
   </div>
 </div>
 
@@ -138,6 +154,7 @@
 </div>
 
 <div id="tab-meter" class="section active">
+  <div id="backupBanner" class="banner" style="display:none;">Your data has not been backed up recently. Copy a backup code and keep it somewhere safe.<div style="margin-top:8px;"><button class="btn btn-warning btn-sm" onclick="copyBackup()">Copy Backup Code</button></div></div>
   <div class="stats-grid">
     <div class="stat-box"><div class="stat-label">Current Meter</div><div class="stat-val" id="currentMeterDisplay">1.00 km</div><div class="stat-sub" id="fuelBalanceSub">Fuel Est: 0.00 L</div></div>
     <div class="stat-box"><div class="stat-label">Total Logged Distance</div><div class="stat-val" id="totalDistDisplay">0.00 km</div><div class="stat-sub" id="lastTripMini">No trip yet</div></div>
@@ -256,7 +273,7 @@
 <div id="tab-settings" class="section">
   <div class="card">
     <div class="card-title"><span>Owner &amp; Bike Profile</span></div>
-    <label>Owner Name</label><input type="text" id="cfgOwner" autocapitalize="words" autocomplete="off" />
+    <label>Owner Name</label><input type="text" id="cfgOwner" autocapitalize="words" autocomplete="off" oninput="capName(this)" />
     <label>Bike Registration Number</label><input type="text" id="cfgBikeNo" autocapitalize="characters" autocomplete="off" />
     <label>Registration Date</label><input type="date" id="cfgRegDate" />
     <label>Mobile Number</label><input type="tel" inputmode="numeric" id="cfgMobile" maxlength="15" oninput="this.value=this.value.replace(/[^0-9+]/g,'')" />
@@ -265,6 +282,13 @@
     <label>Average Mileage (km/L)</label><input type="text" inputmode="decimal" id="cfgMileage" />
     <label>Default Fuel Rate (PKR/L)</label><input type="number" id="cfgRate" step="0.01" value="315" />
     <button class="btn btn-success" onclick="saveSettings()">Save Configuration</button>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>Data Backup Code</span></div>
+    <div class="log-meta" id="backupNote" style="margin-bottom:10px;"></div>
+    <button class="btn btn-success" onclick="copyBackup()">Copy Backup Code</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="shareBackup()">Share Backup Code</button>
+    <div class="log-meta" style="margin-top:10px;">Keep this code somewhere safe (WhatsApp "Message yourself", Google Keep or email). After reinstalling the app, tap "I already have an account", paste the code and enter the same bike number and mobile number to get all your data back. Make a new code after adding new trips or fuel entries. Anyone who has the code and knows your bike and mobile number can read your data, so keep it private.</div>
   </div>
   <div class="card">
     <div class="card-title"><span>Security / Login</span></div>
@@ -289,6 +313,11 @@
 const STORAGE_KEY = 'mototrack_pro_v1';
 const defaultState = { ownerName:'', bikeNo:'', slipPrefix:'', mileage:0, regDate:'', mobile:'', cnic:'', profileDone:false, defaultRate:315, rateValue:315, rateDay:'2026-12-09', currentMeter:0, activeTrip:null, trips:[], fuels:[] };
 function mpl() { return state.mileage > 0 ? state.mileage : 1; }
+function titleCase(t) { return String(t || '').replace(/(^|[\s\-'’.])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }
+function capName(el) {
+  const v = el.value, t = titleCase(v);
+  if (v !== t) { const pos = el.selectionStart; el.value = t; try { el.setSelectionRange(pos, pos); } catch (e) {} }
+}
 function derivedPrefix(b) { return ((String(b || '').match(/[A-Za-z]+/) || ['BIKE'])[0]).toUpperCase().slice(0, 4); }
 function fmtCnic(el) {
   const d = el.value.replace(/\D/g, '').slice(0, 13);
@@ -299,7 +328,7 @@ let gpsWatchId = null;
 let rateEdited = false;
 let lastGeoAt = 0, autoEndName = '';
 function rateTyped() { rateEdited = true; }
-const APP_VERSION = 'v11';
+const APP_VERSION = 'v12';
 const $ = id => document.getElementById(id);
 
 function loadState() {
@@ -804,7 +833,7 @@ function renderSlip(e) {
 }
 
 function saveSettings() {
-  state.ownerName = $('cfgOwner').value.trim();
+  state.ownerName = titleCase($('cfgOwner').value.trim());
   state.bikeNo = $('cfgBikeNo').value.trim().toUpperCase() || state.bikeNo;
   state.regDate = $('cfgRegDate').value;
   state.mobile = $('cfgMobile').value.replace(/[^0-9+]/g, '');
@@ -864,10 +893,91 @@ function slipText(f) {
   ].join('\n');
 }
 
-function shareSlip(id) {
+const LOGO_G = '<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g>';
+function slipSvg(f) {
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const W = 720;
+  const rows = [
+    ['Date', f.date], ['Mode', f.mode], ['Odometer', f.meter.toFixed(2) + ' km'],
+    ['Fuel Rate', f.rate.toFixed(2) + ' PKR/L'], ['Own Paid', f.own.toFixed(2) + ' PKR'], ['Relief / Company', f.relief.toFixed(2) + ' PKR']
+  ];
+  const sums = [
+    ['Liters Filled', f.liters.toFixed(2) + ' L'], ['Effective Own Cost', f.effOwnCost.toFixed(2) + ' PKR/L'], ['Est. Range (' + (state.mileage || '-') + ' km/L)', f.estRange.toFixed(2) + ' km']
+  ];
+  const owner = state.ownerName || '';
+  let y = 210, out = '';
+  const font = 'font-family="Arial, Helvetica, sans-serif"';
+  out += '<rect x="30" y="196" width="660" height="2" fill="#e2e8f0"/>';
+  out += `<text x="40" y="236" ${font} font-size="20" fill="#64748b">OWNER</text><text x="40" y="274" ${font} font-size="30" font-weight="700" fill="#0f172a">${esc(owner || '-')}</text>`;
+  out += `<text x="680" y="236" ${font} font-size="20" fill="#64748b" text-anchor="end">BIKE NO.</text><text x="680" y="274" ${font} font-size="30" font-weight="700" fill="#0f172a" text-anchor="end">${esc(f.bikeNo || '-')}</text>`;
+  y = 320;
+  out += `<rect x="30" y="${y - 20}" width="660" height="2" fill="#e2e8f0"/>`;
+  rows.forEach((r, i) => {
+    const yy = y + 36 + i * 56;
+    out += `<text x="40" y="${yy}" ${font} font-size="23" fill="#64748b">${esc(r[0])}</text><text x="680" y="${yy}" ${font} font-size="25" font-weight="700" fill="#0f172a" text-anchor="end">${esc(r[1])}</text>`;
+    if (i < rows.length - 1) out += `<line x1="40" y1="${yy + 20}" x2="680" y2="${yy + 20}" stroke="#cbd5e1" stroke-dasharray="3 5"/>`;
+  });
+  y = y + 36 + rows.length * 56 + 6;
+  const boxH = 120 + sums.length * 48;
+  out += `<rect x="30" y="${y}" width="660" height="${boxH}" rx="18" fill="#eaf6fe" stroke="#38bdf8" stroke-width="2"/>`;
+  out += `<text x="56" y="${y + 52}" ${font} font-size="24" fill="#0369a1" font-weight="700">TOTAL VALUE</text><text x="664" y="${y + 58}" ${font} font-size="42" font-weight="800" fill="#0f172a" text-anchor="end">${esc(f.total.toFixed(2))} PKR</text>`;
+  sums.forEach((r, i) => {
+    const yy = y + 112 + i * 48;
+    out += `<text x="56" y="${yy}" ${font} font-size="22" fill="#475569">${esc(r[0])}</text><text x="664" y="${yy}" ${font} font-size="24" font-weight="700" fill="#0f172a" text-anchor="end">${esc(r[1])}</text>`;
+  });
+  y = y + boxH + 50;
+  out += `<text x="${W / 2}" y="${y}" ${font} font-size="19" fill="#94a3b8" text-anchor="middle">Generated by MotoTrack Pro</text>`;
+  const H = y + 40;
+  const head = `<rect width="${W}" height="${H}" fill="#ffffff"/><rect width="${W}" height="170" fill="#0b1120"/>` +
+    `<defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>` +
+    `<rect x="36" y="38" width="96" height="96" rx="24" fill="url(#sg)"/><g transform="translate(84 87) scale(0.5) translate(-95 -70)">${LOGO_G}</g>` +
+    `<text x="156" y="82" ${font} font-size="42" font-weight="800" fill="#ffffff">MotoTrack Pro</text><text x="156" y="124" ${font} font-size="24" fill="#38bdf8" letter-spacing="4">FUEL SLIP</text>` +
+    `<text x="684" y="82" font-family="Courier New, monospace" font-size="30" font-weight="700" fill="#ffffff" text-anchor="end">${esc(f.slipId)}</text>`;
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${head}${out}</svg>`, W, H };
+}
+
+function slipPng(f) {
+  return new Promise((resolve, reject) => {
+    const { svg, W, H } = slipSvg(f);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = W * 2; c.height = H * 2;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/png').split(',')[1]);
+      } catch (e) { reject(e); }
+    };
+    img.onerror = () => reject(new Error('Could not draw the slip image.'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+
+async function shareImageFile(name, b64, title) {
+  if (isNative()) {
+    const r = await plugin('Filesystem').writeFile({ path: name, data: b64, directory: 'CACHE' });
+    await plugin('Share').share({ title, url: r.uri, dialogTitle: 'Share' });
+    return;
+  }
+  const bin = b64ToBytes(b64);
+  const file = new File([bin], name, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title }); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name; a.click();
+}
+
+async function shareSlip(id) {
   const f = state.fuels.find(x => x.id === id);
   if (!f) return alert('Save a fuel entry first.');
-  shareText('Fuel Slip ' + f.slipId, slipText(f));
+  try {
+    const b64 = await slipPng(f);
+    await shareImageFile('FuelSlip_' + String(f.slipId).replace(/[^A-Za-z0-9_-]/g, '_') + '.png', b64, 'Fuel Slip ' + f.slipId);
+  } catch (e) {
+    if (e && /cancel/i.test(String(e.message || e))) return;
+    shareText('Fuel Slip ' + f.slipId, slipText(f));
+  }
 }
 
 function buildStatementText() {
@@ -1008,6 +1118,7 @@ function showSetup() {
   $('suTitle').textContent = fresh ? 'Welcome to MotoTrack Pro' : 'Complete your profile';
   $('suMsg').textContent = fresh ? 'Enter your details once. You can change them later in Settings.' : 'Please confirm your details once. Your trips and fuel entries are kept.';
   $('suPassBox').style.display = fresh ? 'block' : 'none';
+  $('suRestoreBtn').style.display = fresh ? 'block' : 'none';
   $('suBtn').textContent = fresh ? 'Create Profile & Set Password' : 'Save Profile';
   $('suName').value = state.ownerName || '';
   $('suBike').value = state.bikeNo || '';
@@ -1023,7 +1134,7 @@ function showSetup() {
 async function submitSetup() {
   const fresh = !auth;
   const err = m => { $('suErr').textContent = m; };
-  const name = $('suName').value.trim();
+  const name = titleCase($('suName').value.trim());
   const bike = $('suBike').value.trim().toUpperCase();
   const mobile = $('suMobile').value.replace(/[^0-9+]/g, '');
   const cnic = $('suCnic').value.trim();
@@ -1188,6 +1299,113 @@ function forgotPassword() {
   persistState(); renderAll(); showLock();
 }
 
+function normBike(b) { return String(b || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function normMobile(m) { return String(m || '').replace(/\D/g, '').slice(-10); }
+function bytesToB64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function b64ToBytes(str) {
+  const bin = atob(str);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function streamBytes(bytes, stream) {
+  const w = stream.writable.getWriter();
+  w.write(bytes); w.close();
+  return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+}
+async function deriveBackupKey(bike, mobile, salt) {
+  const raw = new TextEncoder().encode(normBike(bike) + '|' + normMobile(mobile));
+  const km = await crypto.subtle.importKey('raw', raw, 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function makeBackup() {
+  if (!state.bikeNo || normMobile(state.mobile).length < 10) throw new Error('Complete your profile first (the bike number and mobile number protect the backup).');
+  const data = { v: 1, at: Date.now(), state: { ...state, activeTrip: null }, auth: auth ? { ...auth, bio: false } : null };
+  let bytes = new TextEncoder().encode(JSON.stringify(data));
+  let flag = 0;
+  if (typeof CompressionStream === 'function') { try { bytes = await streamBytes(bytes, new CompressionStream('gzip')); flag = 1; } catch (e) {} }
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveBackupKey(state.bikeNo, state.mobile, salt);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes));
+  const out = new Uint8Array(29 + ct.length);
+  out[0] = flag; out.set(salt, 1); out.set(iv, 17); out.set(ct, 29);
+  return 'MT1:' + bytesToB64(out);
+}
+async function restoreFromCode(code, bike, mobile) {
+  const t = String(code || '').replace(/\s+/g, '');
+  if (!t.startsWith('MT1:')) throw new Error('This is not a MotoTrack backup code.');
+  let bytes;
+  try { bytes = b64ToBytes(t.slice(4)); } catch (e) { throw new Error('The backup code looks incomplete. Copy it again completely.'); }
+  if (bytes.length < 30) throw new Error('The backup code looks incomplete. Copy it again completely.');
+  const flag = bytes[0], salt = bytes.slice(1, 17), iv = bytes.slice(17, 29), ct = bytes.slice(29);
+  const key = await deriveBackupKey(bike, mobile, salt);
+  let plain;
+  try { plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct)); }
+  catch (e) { throw new Error('The bike number or mobile number does not match this backup (or the code is incomplete).'); }
+  if (flag === 1) plain = await streamBytes(plain, new DecompressionStream('gzip'));
+  const data = JSON.parse(new TextDecoder().decode(plain));
+  if (!data || !data.state) throw new Error('The backup is not valid.');
+  state = { ...defaultState, ...data.state, activeTrip: null, trips: data.state.trips || [], fuels: data.state.fuels || [] };
+  auth = data.auth || null;
+  persistState();
+  if (auth) saveAuth();
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+async function copyBackup() {
+  try {
+    const code = await makeBackup();
+    if (await copyText(code)) {
+      state.lastBackup = Date.now(); persistState(); renderAll();
+      alert('Backup code copied. Paste it somewhere safe now (WhatsApp "Message yourself", Google Keep or email).');
+    } else alert('Could not copy. Use "Share Backup Code" instead.');
+  } catch (e) { alert('Could not create the backup: ' + ((e && e.message) || e)); }
+}
+async function shareBackup() {
+  try {
+    const code = await makeBackup();
+    await shareText('MotoTrack Backup Code', code);
+    state.lastBackup = Date.now(); persistState(); renderAll();
+  } catch (e) { alert('Could not create the backup: ' + ((e && e.message) || e)); }
+}
+function showRestore() { $('rsErr').textContent = ''; $('restoreScreen').classList.add('show'); }
+function hideRestore() { $('restoreScreen').classList.remove('show'); }
+async function pasteBackup() {
+  try { $('rsCode').value = await navigator.clipboard.readText(); }
+  catch (e) { $('rsErr').textContent = 'Could not read the clipboard. Long-press inside the box and choose Paste.'; }
+}
+async function doRestore() {
+  const err = m => { $('rsErr').textContent = m; };
+  const code = $('rsCode').value, bike = $('rsBike').value, mobile = $('rsMobile').value;
+  if (!code.trim()) return err('Paste your backup code.');
+  if (!normBike(bike) || normMobile(mobile).length < 10) return err('Enter your bike number and mobile number.');
+  const btn = $('rsBtn');
+  btn.disabled = true; btn.textContent = 'Restoring...'; err('');
+  try {
+    await restoreFromCode(code, bike, mobile);
+    $('rsCode').value = '';
+    hideRestore();
+    $('setupScreen').classList.remove('show');
+    renderAll();
+    showLock();
+    alert('Your data is restored. Enter your password to continue.');
+  } catch (e) { err((e && e.message) || 'Could not restore.'); }
+  finally { btn.disabled = false; btn.textContent = 'Restore My Data'; }
+}
+
 function exportCSV() {
   let csv = 'RecordType,SlipID_or_Type,Date,Bike,MeterStart_or_Refill,MeterEnd,Distance_km,Rate_PKR,Own_PKR,Relief_PKR,Total_PKR,Liters,EffOwnCost_PKR_L\n';
   state.fuels.forEach(f => {
@@ -1260,6 +1478,8 @@ function renderAll() {
   $('cfgRegDate').value = state.regDate || '';
   $('cfgMobile').value = state.mobile || '';
   $('cfgCnic').value = state.cnic || '';
+  $('backupNote').textContent = state.lastBackup ? 'Last backup code made: ' + new Date(state.lastBackup).toLocaleString() : 'No backup code made yet.';
+  $('backupBanner').style.display = (state.trips.length + state.fuels.length > 0 && (!state.lastBackup || Date.now() - state.lastBackup > 7 * 86400000)) ? 'block' : 'none';
   $('cfgRate').value = state.defaultRate;
   renderRate();
   $('stmtView').textContent = buildStatementText();
