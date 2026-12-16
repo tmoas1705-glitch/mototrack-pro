@@ -30,6 +30,10 @@ jobs:
         run: |
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
+      - name: Show the build number inside the app
+        run: |
+          sed -i -E "s/(const APP_VERSION = ')([^']*)(')/\1\2.${{ github.run_number }}\3/" www/index.html
+          grep -n "const APP_VERSION" www/index.html
       - name: Generate bike app icons
         continue-on-error: true
         run: |
@@ -62,7 +66,9 @@ jobs:
           JS
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Name the APK with its build number
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk MotoTrackPro-build${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
         with:
           name: MotoTrackPro-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: MotoTrackPro-build${{ github.run_number }}.apk
