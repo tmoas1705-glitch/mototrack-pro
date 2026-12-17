@@ -26,10 +26,22 @@ jobs:
           sed -i -E 's/versionCode [0-9]+/versionCode ${{ github.run_number }}/' android/app/build.gradle
           sed -i -E 's/versionName "[^"]*"/versionName "1.${{ github.run_number }}"/' android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
-      - name: Use fixed signing key so updates install over the old app
+      - name: Sign with the fixed key from the repository
         run: |
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
+          keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey || { echo "debug.keystore in the repository is not valid. Upload it again."; exit 1; }
+          node - <<'JS'
+          const fs = require('fs');
+          const p = 'android/app/build.gradle';
+          let s = fs.readFileSync(p, 'utf8');
+          const ks = (process.env.GITHUB_WORKSPACE || process.cwd()) + '/debug.keystore';
+          const blk = "android {\n    signingConfigs {\n        debug {\n            storeFile file('" + ks + "')\n            storePassword 'android'\n            keyAlias 'androiddebugkey'\n            keyPassword 'android'\n        }\n    }";
+          if (!/^android\s*\{/m.test(s)) { console.error('android block not found in build.gradle'); process.exit(1); }
+          s = s.replace(/^android\s*\{/m, blk);
+          fs.writeFileSync(p, s);
+          console.log('signing config patched, keystore: ' + ks);
+          JS
       - name: Show the build number inside the app
         run: |
           sed -i -E "s/(const APP_VERSION = ')([^']*)(')/\1\2.${{ github.run_number }}\3/" www/index.html
@@ -61,14 +73,27 @@ jobs:
             fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });
             await sharp(Buffer.from(wrap(`<g transform="translate(54 56) scale(0.52) translate(-95 -70)">${G}</g>`))).resize(96, 96).png().toFile(path.join(res, 'drawable', 'ic_tracking.png'));
             fs.writeFileSync(path.join(res, 'values', 'background_geolocation.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="capacitor_background_geolocation_notification_channel_name">Trip tracking</string>\n    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_tracking</string>\n    <string name="capacitor_background_geolocation_notification_color">#0284C7</string>\n</resources>\n');
+            fs.mkdirSync(path.join(res, 'mipmap-anydpi-v26'), { recursive: true });
+            const adaptive = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/mt_icon_bg"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n';
+            fs.writeFileSync(path.join(res, 'mipmap-anydpi-v26', 'ic_launcher.xml'), adaptive);
+            fs.writeFileSync(path.join(res, 'mipmap-anydpi-v26', 'ic_launcher_round.xml'), adaptive);
+            fs.writeFileSync(path.join(res, 'values', 'mt_colors.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="mt_icon_bg">#0284C7</color>\n</resources>\n');
             console.log('icons done');
           })();
           JS
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - name: Name the APK with its build number
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk MotoTrackPro-build${{ github.run_number }}.apk
+      - name: Check the signing key and name the APK
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          KS=$(keytool -list -v -keystore debug.keystore -storepass android 2>/dev/null | grep -m1 'SHA256:' | awk '{print $2}')
+          AP=$(keytool -printcert -jarfile "$APK" | grep -m1 'SHA256:' | awk '{print $2}')
+          echo "keystore SHA256: $KS"
+          echo "apk      SHA256: $AP"
+          if [ -n "$KS" ] && [ "$KS" = "$AP" ]; then NAME="MotoTrackPro-build${{ github.run_number }}.apk"; else NAME="MotoTrackPro-build${{ github.run_number }}-WRONG-KEY.apk"; fi
+          cp "$APK" "$NAME"
+          echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
           name: MotoTrackPro-APK
-          path: MotoTrackPro-build${{ github.run_number }}.apk
+          path: ${{ env.APK_NAME }}
