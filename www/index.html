@@ -21,6 +21,40 @@
   .avatar.big { width:88px; height:88px; font-size:32px; margin:0 auto 10px; }
   .hd-name { font-size:17px; font-weight:800; color:#fff; line-height:1.2; }
   .hd-sub { font-size:12px; color:var(--primary); font-weight:600; margin-top:3px; }
+  .tab-btn { font-size:11.5px; padding:10px 2px; }
+  .pencil { background:transparent; border:0; color:var(--primary); cursor:pointer; padding:2px 6px; vertical-align:middle; }
+  .pencil svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .gps-pill { font-size:11px; font-weight:700; color:var(--warning); }
+  .route { margin-bottom:12px; }
+  .route-row { display:flex; gap:12px; align-items:flex-start; }
+  .rdot { width:26px; height:26px; border-radius:50%; background:var(--success); color:#052e16; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; flex:none; margin-top:24px; }
+  .rdot.b { background:var(--danger); color:#fff; }
+  .rdot.m { background:var(--primary); color:#082f49; }
+  .rcol { flex:1; min-width:0; }
+  .btn-lg { padding:16px; font-size:16px; }
+  .live-box { background:var(--card-2); border:1px solid var(--border); border-radius:14px; padding:14px; text-align:center; margin-bottom:12px; }
+  .live-val { font-size:40px; font-weight:800; color:#fff; line-height:1.1; margin:4px 0; }
+  .chips { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .chip { background:var(--card-2); color:var(--muted); border:1px solid var(--border); padding:7px 14px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer; }
+  .chip.active { background:var(--primary); color:#082f49; border-color:var(--primary); }
+  .tx { background:var(--card-2); border:1px solid var(--border); border-left:4px solid var(--primary); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .tx.trip { border-left-color:var(--success); }
+  .tx.svc { border-left-color:var(--warning); }
+  .tx-top { display:flex; justify-content:space-between; gap:8px; font-weight:700; font-size:13px; }
+  .tx-sub { color:var(--muted); font-size:11.5px; margin-top:3px; line-height:1.4; }
+  .tx-act { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .tx-act button { background:transparent; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:5px 12px; font-size:11.5px; font-weight:700; cursor:pointer; }
+  .sv-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .sv-head { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:15px; }
+  .sv-chip { font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:999px; }
+  .sv-ok { background:rgba(34,197,94,.15); color:var(--success); }
+  .sv-soon { background:rgba(245,158,11,.15); color:var(--warning); }
+  .sv-over { background:rgba(239,68,68,.15); color:#fca5a5; }
+  .sv-none { background:rgba(148,163,184,.15); color:var(--muted); }
+  .sv-last { font-size:14px; margin:8px 0 2px; }
+  .sv-since { font-size:12px; color:var(--muted); margin-bottom:10px; min-height:16px; }
+  .mapbox { border-radius:12px; overflow:hidden; border:1px solid var(--border); background:#dfe6ee; }
+  .mapbox svg { width:100%; height:auto; display:block; }
   .seg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px; }
   .seg-btn { background:var(--card-2); color:var(--muted); border:1px solid var(--border); padding:9px 4px; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; }
   .seg-btn.active { background:var(--primary); color:#082f49; border-color:var(--primary); }
@@ -39,7 +73,7 @@
   .brand h1 { font-size:18px; font-weight:800; color:#fff; }
   .brand p { font-size:12px; color:var(--primary); font-weight:600; margin-top:2px; }
   .badge { background:rgba(56,189,248,.14); color:var(--primary); border:1px solid rgba(56,189,248,.35); padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700; }
-  .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:14px; }
+  .tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:14px; }
   .tab-btn { background:var(--card); color:var(--muted); border:1px solid var(--border); padding:10px 4px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; }
   .tab-btn.active { background:var(--primary); color:#082f49; border-color:var(--primary); }
   .section { display:none; } .section.active { display:block; }
@@ -115,6 +149,8 @@
   <div class="lock-box" style="text-align:left;">
     <h2 style="text-align:center;">Trip Summary</h2>
     <p id="tsTime" style="text-align:center;"></p>
+    <div id="tsMap" style="margin-bottom:10px;"></div>
+    <button class="btn btn-outline btn-sm" id="tsGmaps" style="display:none;margin-bottom:12px;" onclick="openGmaps(pendingEnd &amp;&amp; pendingEnd.pts)">Open in Google Maps</button>
     <label>From</label><input type="text" id="tsFrom" />
     <label>To</label><input type="text" id="tsTo" />
     <label>Distance travelled (km)</label><input type="text" inputmode="decimal" id="tsDist" oninput="tsSync('dist')" />
@@ -128,6 +164,25 @@
 </div>
 
 <input type="file" id="avatarFile" accept="image/*" style="display:none;" onchange="onAvatarFile(event)" />
+<div id="formScreen" class="overlay" style="z-index:9600;">
+  <div class="lock-box" style="text-align:left;">
+    <h2 id="frmTitle" style="text-align:center;"></h2>
+    <div id="frmFields"></div>
+    <div class="lock-err" id="frmErr"></div>
+    <button class="btn btn-success" id="frmSave" onclick="submitForm()">Save</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="closeForm()">Cancel</button>
+    <button class="btn btn-danger btn-sm" id="frmDel" style="margin-top:8px;display:none;" onclick="deleteForm()">Delete this entry</button>
+  </div>
+</div>
+<div id="mapScreen" class="overlay" style="z-index:9400;">
+  <div class="lock-box" style="text-align:left;max-width:460px;">
+    <h2 id="mapTitle" style="text-align:center;font-size:17px;"></h2>
+    <p id="mapInfo" style="text-align:center;"></p>
+    <div class="mapbox" id="mapBox"></div>
+    <button class="btn btn-primary" style="margin-top:12px;" onclick="openGmaps(curMapPts)">Open in Google Maps</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="closeMap()">Close</button>
+  </div>
+</div>
 <div id="backupPrompt" class="overlay">
   <div class="lock-box" style="text-align:left;">
     <h2 style="text-align:center;">Backup time</h2>
@@ -187,52 +242,42 @@
 </header>
 
 <div class="tabs">
-  <button class="tab-btn active" onclick="switchTab('meter', this)">Meter &amp; Trip</button>
-  <button class="tab-btn" onclick="switchTab('fuel', this)">Fuel Entry</button>
-  <button class="tab-btn" onclick="switchTab('logs', this)">Statements</button>
+  <button class="tab-btn active" onclick="switchTab('meter', this)">Trip</button>
+  <button class="tab-btn" onclick="switchTab('fuel', this)">Fuel</button>
+  <button class="tab-btn" onclick="switchTab('service', this)">Service</button>
+  <button class="tab-btn" onclick="switchTab('logs', this)">Reports</button>
   <button class="tab-btn" onclick="switchTab('settings', this)">Settings</button>
 </div>
 
 <div id="tab-meter" class="section active">
   <div id="backupBanner" class="banner" style="display:none;">Your data has not been backed up recently. Copy a backup code and keep it somewhere safe.<div style="margin-top:8px;"><button class="btn btn-warning btn-sm" onclick="copyBackup()">Copy Backup Code</button></div></div>
   <div class="stats-grid">
-    <div class="stat-box"><div class="stat-label">Current Meter</div><div class="stat-val" id="currentMeterDisplay">1.00 km</div><div class="stat-sub" id="fuelBalanceSub">Fuel Est: 0.00 L</div></div>
-    <div class="stat-box"><div class="stat-label">Total Logged Distance</div><div class="stat-val" id="totalDistDisplay">0.00 km</div><div class="stat-sub" id="lastTripMini">No trip yet</div></div>
+    <div class="stat-box"><div class="stat-label">Current Meter <button class="pencil" onclick="editMeter()" aria-label="Edit meter reading"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div><div class="stat-val" id="currentMeterDisplay">0.00 km</div><div class="stat-sub" id="fuelBalanceSub">Fuel Est: 0.00 L</div></div>
+    <div class="stat-box"><div class="stat-label">Last trip</div><div class="stat-val" id="lastTripDist">-</div><div class="stat-sub" id="lastTripSub">No trip yet</div></div>
   </div>
 
   <div class="card">
-    <div class="card-title"><span>Odometer &amp; Daily KM</span></div>
-    <div class="row">
-      <div><label>Add Daily Distance (+ km)</label><input type="number" id="addKmInput" step="0.01" min="0" placeholder="e.g. 12.5" /></div>
-      <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" style="margin-bottom:10px;" onclick="addToMeter()">+ Add to Meter</button></div>
-    </div>
-    <div class="row">
-      <div><label>Set Exact Meter Reading (km)</label><input type="number" id="setMeterInput" step="0.01" min="0" placeholder="e.g. 1.00" /></div>
-      <div style="display:flex;align-items:flex-end;"><button class="btn btn-outline" style="margin-bottom:10px;" onclick="setExactMeter()">Update Meter</button></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-title"><span>Start / End Trip Tracker</span><span id="gpsStatusBadge" style="font-size:11px;color:var(--warning);">GPS: Checking...</span></div>
-    <div id="gpsHelpBanner" class="banner">
-      <span id="gpsHelpText">If GPS is off or blocked, allow Location permission for this app in your phone settings, or use the manual meter/km option below.</span>
+    <div class="card-title"><span>Trip</span><span id="gpsStatusBadge" class="gps-pill">GPS: Checking...</span></div>
+    <div id="gpsHelpBanner" class="banner" style="display:none;">
+      <span id="gpsHelpText"></span>
       <div style="margin-top:8px;"><button class="btn btn-warning btn-sm" onclick="requestGps()">Check / Request GPS</button></div>
     </div>
     <div id="lastTripBanner" class="banner ok" style="display:none;"></div>
 
     <div id="tripStartPanel">
-      <label>Start Location (Auto GPS or Manual)</label>
-      <input type="text" id="startLocInput" placeholder="Auto: current location (or type your own)" />
-      <label>Start Meter Reading (km)</label>
-      <input type="number" id="tripStartMeter" step="0.01" />
-      <button class="btn btn-success" id="startTripBtn" onclick="startTrip()">Start Trip</button>
+      <div class="route">
+        <div class="route-row"><span class="rdot">A</span><div class="rcol"><label>From (auto from your GPS)</label><input type="text" id="startLocInput" placeholder="Detecting your location..." /></div></div>
+        <div class="route-row"><span class="rdot m">km</span><div class="rcol"><label>Start meter (km)</label><input type="number" id="tripStartMeter" step="0.01" /></div></div>
+      </div>
+      <button class="btn btn-success btn-lg" id="startTripBtn" onclick="startTrip()">Start Trip</button>
     </div>
 
     <div id="tripActivePanel" style="display:none;">
-      <div class="stat-box" style="margin-bottom:10px;"><div class="stat-label">Active Trip Live Distance</div><div class="stat-val" id="liveTripDist">0.00 km</div><div class="stat-sub" id="liveTripInfo">Started at 1.00 km</div></div>
-      <label>End Location (Auto GPS or Manual)</label>
-      <input type="text" id="endLocInput" placeholder="e.g. Office" />
-            <div class="row">
+      <div class="live-box"><div class="stat-label">Distance so far</div><div class="live-val" id="liveTripDist">0.00 km</div><div class="stat-sub" id="liveTripInfo"></div></div>
+      <div class="route">
+        <div class="route-row"><span class="rdot b">B</span><div class="rcol"><label>To (auto, follows you)</label><input type="text" id="endLocInput" placeholder="Your current location" /></div></div>
+      </div>
+      <div class="row">
         <button class="btn btn-danger" id="endTripBtn" onclick="endTrip()">End &amp; Save Trip</button>
         <button class="btn btn-outline" onclick="cancelTrip()">Cancel</button>
       </div>
@@ -307,22 +352,26 @@
     <button class="btn btn-outline" style="margin-top:12px;" onclick="shareReport()">Share Report</button>
   </div>
   <div class="card">
-    <div class="card-title"><span>Statement Preview</span></div>
-    <pre id="stmtView" style="white-space:pre-wrap;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.5;background:#090f1d;border:1px solid #334155;border-radius:12px;padding:12px;max-height:340px;overflow:auto;margin-bottom:10px;"></pre>
-    <div class="row">
-      <button class="btn btn-success btn-sm" onclick="shareStatement()">Share Statement</button>
-      <button class="btn btn-outline btn-sm" onclick="exportCSV()">Share CSV File</button>
+    <div class="card-title"><span>All Transactions</span><span class="log-meta" id="trCount"></span></div>
+    <div class="chips">
+      <button class="chip" id="trAll" onclick="setTrFilter('all')">All</button>
+      <button class="chip" id="trFuel" onclick="setTrFilter('fuel')">Fuel</button>
+      <button class="chip" id="trTrip" onclick="setTrFilter('trip')">Trips</button>
+      <button class="chip" id="trSvc" onclick="setTrFilter('svc')">Service</button>
+    </div>
+    <div class="log-meta" style="margin-bottom:10px;">Uses the From / To dates of the report above. Tap Edit on any entry to change or delete it.</div>
+    <div id="trList"></div>
+    <div class="row" style="margin-top:12px;">
+      <button class="btn btn-success btn-sm" onclick="shareTransactions()">Share List</button>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV()">Export CSV</button>
     </div>
   </div>
-  <div class="card">
-    <div class="card-title"><span>Summary &amp; Export</span><button class="btn btn-primary btn-sm" style="width:auto;" onclick="exportCSV()">Export CSV</button></div>
-    <div class="stats-grid">
-      <div class="stat-box"><div class="stat-label">Total Own Paid</div><div class="stat-val" id="sumOwn">0 PKR</div><div class="stat-sub" id="sumEffCost">Eff. Cost: 0.00 PKR/L</div></div>
-      <div class="stat-box"><div class="stat-label">Total Fuel / Relief</div><div class="stat-val" id="sumLiters">0.00 L</div><div class="stat-sub" id="sumRelief">Relief: 0 PKR</div></div>
-    </div>
-  </div>
-  <div class="card"><div class="card-title"><span>Fuel Slips Ledger</span></div><div id="fuelLogsList"><p class="log-meta">No fuel entries yet.</p></div></div>
-  <div class="card"><div class="card-title"><span>Trip &amp; Meter History</span></div><div id="tripLogsList"><p class="log-meta">No trips logged yet.</p></div></div>
+</div>
+
+<div id="tab-service" class="section">
+  <button class="btn btn-primary" style="margin-bottom:12px;" onclick="addService('oil')">+ Add Service Record</button>
+  <div id="svCards"></div>
+  <div class="card"><div class="card-title"><span>Service History</span></div><div id="svHistory"></div></div>
 </div>
 
 <div id="tab-settings" class="section">
@@ -397,7 +446,7 @@
 
 <script>
 const STORAGE_KEY = 'mototrack_pro_v1';
-const defaultState = { ownerName:'', bikeNo:'', slipPrefix:'', mileage:0, regDate:'', mobile:'', cnic:'', profileDone:false, defaultRate:311, rateValue:311, rateDay:'2026-12-16', rateSource:'', rateAsOf:'', rateFetchedAt:0, avatar:'', backupRemind:true, currentMeter:0, activeTrip:null, trips:[], fuels:[] };
+const defaultState = { ownerName:'', bikeNo:'', slipPrefix:'', mileage:0, regDate:'', mobile:'', cnic:'', profileDone:false, services:[], svInterval:{ oil:0, tune:0, filter:0, brake:0 }, defaultRate:311, rateValue:311, rateDay:'2026-12-16', rateSource:'', rateAsOf:'', rateFetchedAt:0, avatar:'', backupRemind:true, currentMeter:0, activeTrip:null, trips:[], fuels:[] };
 function mpl() { return state.mileage > 0 ? state.mileage : 1; }
 function titleCase(t) { return String(t || '').replace(/(^|[\s\-'’.])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }
 function capName(el) {
@@ -414,7 +463,7 @@ let gpsWatchId = null;
 let rateEdited = false;
 let lastGeoAt = 0, autoEndName = '';
 function rateTyped() { rateEdited = true; }
-const APP_VERSION = 'v13';
+const APP_VERSION = 'v14';
 const $ = id => document.getElementById(id);
 
 function loadState() {
@@ -422,7 +471,7 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return { ...defaultState, ...JSON.parse(raw) };
   } catch (e) {}
-  return { ...defaultState, trips: [], fuels: [] };
+  return { ...defaultState, trips: [], fuels: [], services: [], svInterval: { oil: 0, tune: 0, filter: 0, brake: 0 } };
 }
 function persistState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -438,45 +487,27 @@ function switchTab(tab, btn) {
   if (tab === 'fuel') maybeAutoRate();
 }
 
-function addToMeter() {
-  const val = parseFloat($('addKmInput').value);
-  if (!val || val <= 0) return alert('Enter valid km to add.');
-  const prev = state.currentMeter;
-  state.currentMeter = +(prev + val).toFixed(2);
-  state.trips.unshift({ id: Date.now(), date: new Date().toLocaleString(), type: 'Daily Meter Add', from: 'Manual Entry', to: 'Odometer Update', startMeter: prev, endMeter: state.currentMeter, distance: +val.toFixed(2), fuelUsed: +(val / mpl()).toFixed(2) });
-  $('addKmInput').value = '';
-  persistState(); renderAll();
-}
-
-function setExactMeter() {
-  const val = parseFloat($('setMeterInput').value);
-  if (isNaN(val) || val < 0) return alert('Enter valid meter reading.');
-  state.currentMeter = +val.toFixed(2);
-  $('setMeterInput').value = '';
-  persistState(); renderAll();
-}
-
 function requestGps() {
   const badge = $('gpsStatusBadge');
   if (!navigator.geolocation) { badge.textContent = 'GPS: Unsupported'; return; }
   badge.textContent = 'GPS: Requesting...';
   navigator.geolocation.getCurrentPosition(pos => {
     const coords = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
-    badge.textContent = 'GPS: Active';
+    badge.textContent = 'GPS ready';
     badge.style.color = 'var(--success)';
-    $('gpsHelpBanner').classList.add('ok');
-    $('gpsHelpText').textContent = `GPS Active (${coords})`;
+    $('gpsHelpBanner').style.display = 'none';
     if (!state.activeTrip && !$('startLocInput').value) $('startLocInput').value = coords;
     if (state.activeTrip && !$('endLocInput').value) $('endLocInput').value = coords;
     placeName(pos.coords.latitude, pos.coords.longitude).then(n => {
       if (!n) return;
-      $('gpsHelpText').textContent = `GPS Active: ${n}`;
       if (!state.activeTrip && isCoords($('startLocInput').value)) $('startLocInput').value = n;
       if (state.activeTrip && isCoords($('endLocInput').value)) $('endLocInput').value = n;
     });
   }, err => {
-    badge.textContent = 'GPS: Blocked / Off';
+    badge.textContent = 'GPS off';
     badge.style.color = 'var(--danger)';
+    $('gpsHelpText').textContent = 'Turn on Location for this app in your phone settings, then tap the button below.';
+    $('gpsHelpBanner').style.display = 'block';
   }, { enableHighAccuracy: true, timeout: 8000 });
 }
 
@@ -526,16 +557,19 @@ function addGpsPoint(pos) {
   const t = state.activeTrip;
   if (!t) return;
   const { latitude, longitude, accuracy } = pos.coords;
+  t.pts = t.pts || [];
   t.acc = Math.round(accuracy || 0);
   t.curLat = latitude; t.curLon = longitude;
   if (accuracy && accuracy > 50) return;
-  if (t.lastLat === null || t.lastLat === undefined) { t.lastLat = latitude; t.lastLon = longitude; t.lastTs = pos.timestamp; return; }
+  if (t.lastLat === null || t.lastLat === undefined) { t.lastLat = latitude; t.lastLon = longitude; t.lastTs = pos.timestamp; t.pts.push([+latitude.toFixed(5), +longitude.toFixed(5)]); return; }
   const d = haversineKm(t.lastLat, t.lastLon, latitude, longitude) * 1000;
   const dt = (pos.timestamp - (t.lastTs || pos.timestamp)) / 1000;
   const minMove = Math.max(8, (accuracy || 0) * 0.5);
   if (d >= minMove && (dt <= 0 || d / dt < 60)) {
     t.gpsKm = +(t.gpsKm + d / 1000).toFixed(3);
     t.lastLat = latitude; t.lastLon = longitude; t.lastTs = pos.timestamp;
+    const lp = t.pts[t.pts.length - 1];
+    if (!lp || haversineKm(lp[0], lp[1], latitude, longitude) * 1000 >= 25) t.pts.push([+latitude.toFixed(5), +longitude.toFixed(5)]);
   }
 }
 
@@ -621,7 +655,7 @@ async function startTrip() {
     let startLoc = manual ? $('startLocInput').value.trim() : '';
     if (!startLoc && pos) startLoc = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
     state.activeTrip = {
-      startTime: stamp, startTs: Date.now(), startMeter: +startMeter.toFixed(2), startLoc: startLoc || 'Start Point', gpsKm: 0,
+      startTime: stamp, startTs: Date.now(), startMeter: +startMeter.toFixed(2), startLoc: startLoc || 'Start Point', gpsKm: 0, pts: good ? [[+pos.coords.latitude.toFixed(5), +pos.coords.longitude.toFixed(5)]] : [],
       lastLat: good ? pos.coords.latitude : null, lastLon: good ? pos.coords.longitude : null, lastTs: good ? pos.timestamp : 0,
       curLat: pos ? pos.coords.latitude : null, curLon: pos ? pos.coords.longitude : null, acc: pos ? Math.round(pos.coords.accuracy || 0) : 0
     };
@@ -638,17 +672,6 @@ async function startTrip() {
   }
 }
 
-function syncTripFallback(source) {
-  if (!state.activeTrip) return;
-  const startM = state.activeTrip.startMeter;
-  if (source === 'meter') {
-    const endM = parseFloat($('tripEndMeter').value);
-    if (!isNaN(endM) && endM >= startM) $('tripDirectKm').value = (endM - startM).toFixed(2);
-  } else {
-    const dKm = parseFloat($('tripDirectKm').value);
-    if (!isNaN(dKm) && dKm >= 0) $('tripEndMeter').value = (startM + dKm).toFixed(2);
-  }
-}
 
 function stopGpsWatch() {
   autoEndName = ''; geoLast = null; lastGeoAt = 0; geoBusy = false;
@@ -670,7 +693,12 @@ async function endTrip() {
     let endLoc = manual ? $('endLocInput').value.trim() : '';
     if (!endLoc && t.curLat !== undefined && t.curLat !== null) endLoc = (await placeName(t.curLat, t.curLon)) || '';
     if (!endLoc) endLoc = autoEndName || (t.curLat !== undefined && t.curLat !== null ? `${t.curLat.toFixed(5)}, ${t.curLon.toFixed(5)}` : 'Destination');
-    pendingEnd = { dist: +t.gpsKm.toFixed(2), endLoc, startLoc: t.startLoc, startMeter: t.startMeter, startTs: t.startTs || 0 };
+    const raw = (t.pts || []).slice();
+    if (t.curLat !== undefined && t.curLat !== null) {
+      const lp = raw[raw.length - 1];
+      if (!lp || haversineKm(lp[0], lp[1], t.curLat, t.curLon) * 1000 > 5) raw.push([+t.curLat.toFixed(5), +t.curLon.toFixed(5)]);
+    }
+    pendingEnd = { dist: +t.gpsKm.toFixed(2), endLoc, startLoc: t.startLoc, startMeter: t.startMeter, startTs: t.startTs || 0, pts: simplifyPts(raw, 12) };
     showTripSummary();
   } finally {
     ending = false;
@@ -682,6 +710,9 @@ function showTripSummary() {
   const p = pendingEnd;
   const mins = p.startTs ? Math.max(1, Math.round((Date.now() - p.startTs) / 60000)) : 0;
   $('tsTime').textContent = mins ? `Trip time: ${mins} min` : '';
+  const hasMap = p.pts && p.pts.length >= 2;
+  $('tsMap').innerHTML = hasMap ? '<div class="mapbox">' + mapSvg(p.pts) + '</div>' : '<div class="log-meta">Route map is not available (no GPS points were recorded).</div>';
+  $('tsGmaps').style.display = hasMap ? 'block' : 'none';
   $('tsFrom').value = p.startLoc;
   $('tsTo').value = p.endLoc;
   $('tsDist').value = p.dist.toFixed(2);
@@ -730,7 +761,9 @@ function confirmTrip() {
   const from = $('tsFrom').value.trim() || p.startLoc;
   const to = $('tsTo').value.trim() || p.endLoc;
   const fuelUsed = +(dist / mpl()).toFixed(2);
-  state.trips.unshift({ id: Date.now(), date: new Date().toLocaleString(), type: 'Start/End Trip', from, to, startMeter: p.startMeter, endMeter: finalMeter, distance: dist, fuelUsed });
+  state.trips.unshift({ id: Date.now(), ts: Date.now(), date: new Date().toLocaleString(), type: 'Start/End Trip', from, to, startMeter: p.startMeter, endMeter: finalMeter, distance: dist, fuelUsed, route: p.pts && p.pts.length >= 2 ? encodePoly(p.pts) : '' });
+  let kept = 0;
+  state.trips.forEach(x => { if (x.route) { kept++; if (kept > 60) delete x.route; } });
   state.currentMeter = finalMeter;
   state.activeTrip = null;
   stopGpsWatch();
@@ -878,7 +911,8 @@ function previewFuelCalc() {
 }
 
 function generateSlipId() {
-  const seq = String(state.fuels.length + 1).padStart(3, '0');
+  const used = state.fuels.map(f => parseInt((String(f.slipId).match(/-(\d+)\//) || [])[1], 10) || 0);
+  const seq = String(Math.max(0, ...used) + 1).padStart(3, '0');
   const yy = String(new Date().getFullYear()).slice(-2);
   return `${state.slipPrefix || derivedPrefix(state.bikeNo)}-${seq}/${yy}`;
 }
@@ -954,7 +988,7 @@ function saveSettings() {
 function resetAllData() {
   if (!confirm('Erase all trips and fuel entries and set the meter to 0? Your profile and password are kept.')) return;
   stopGpsWatch();
-  const keep = { ownerName: state.ownerName, bikeNo: state.bikeNo, slipPrefix: state.slipPrefix, mileage: state.mileage, regDate: state.regDate, mobile: state.mobile, cnic: state.cnic, profileDone: state.profileDone, avatar: state.avatar, lastBackup: state.lastBackup, backupRemind: state.backupRemind };
+  const keep = { ownerName: state.ownerName, bikeNo: state.bikeNo, slipPrefix: state.slipPrefix, mileage: state.mileage, regDate: state.regDate, mobile: state.mobile, cnic: state.cnic, profileDone: state.profileDone, avatar: state.avatar, lastBackup: state.lastBackup, backupRemind: state.backupRemind, services: state.services, svInterval: state.svInterval };
   state = { ...defaultState, ...keep, trips: [], fuels: [] };
   persistState(); renderAll();
 }
@@ -1403,7 +1437,7 @@ function forgotPassword() {
   if (!confirm('This will erase all app data (trips, fuel entries) and you will have to set a new password. Erase the data?')) return;
   try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(AUTH_KEY); } catch (e) {}
   auth = null;
-  state = { ...defaultState, trips: [], fuels: [] };
+  state = { ...defaultState, trips: [], fuels: [], services: [], svInterval: { oil: 0, tune: 0, filter: 0, brake: 0 } };
   persistState(); renderAll(); showLock();
 }
 
@@ -1432,7 +1466,7 @@ async function deriveBackupKey(bike, mobile, salt) {
 }
 async function makeBackup() {
   if (!state.bikeNo || normMobile(state.mobile).length < 10) throw new Error('Complete your profile first (the bike number and mobile number protect the backup).');
-  const data = { v: 1, at: Date.now(), state: { ...state, activeTrip: null }, auth: auth ? { ...auth, bio: false } : null };
+  const data = { v: 1, at: Date.now(), state: { ...state, activeTrip: null, trips: state.trips.map(t => { const c = { ...t }; delete c.route; return c; }) }, auth: auth ? { ...auth, bio: false } : null };
   let bytes = new TextEncoder().encode(JSON.stringify(data));
   let flag = 0;
   if (typeof CompressionStream === 'function') { try { bytes = await streamBytes(bytes, new CompressionStream('gzip')); flag = 1; } catch (e) {} }
@@ -1517,7 +1551,7 @@ async function doRestore() {
 const SET_TITLES = { profile: 'Profile', bike: 'Bike & Fuel', security: 'Security / Login', backup: 'Backup', data: 'Data & Export', about: 'About' };
 function goProfile() {
   const btns = document.querySelectorAll('.tab-btn');
-  switchTab('settings', btns[3]);
+  switchTab('settings', btns[4]);
   openSetting('profile');
 }
 function openSetting(id) {
@@ -1612,11 +1646,6 @@ function toggleRemind(cb) {
 
 let reportMode = 'month';
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-function entryTime(e) {
-  if (e.ts) return e.ts;
-  const t = Date.parse(e.date);
-  return isNaN(t) ? e.id : t;
-}
 function periodKey(t, mode) {
   const d = new Date(t), y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0');
   return mode === 'year' ? String(y) : mode === 'month' ? y + '-' + m : y + '-' + m + '-' + dd;
@@ -1670,6 +1699,338 @@ function shareReport() {
   shareText(title + ' Fuel Report', L.join('\n'));
 }
 
+const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function pad2(n) { return String(n).padStart(2, '0'); }
+function fmtDate(ts) { const d = new Date(ts); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); }
+function fmtDT(ts) {
+  const d = new Date(ts); let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+  return fmtDate(ts) + ', ' + h + ':' + pad2(d.getMinutes()) + ' ' + ap;
+}
+function toLocalInput(ts) { const d = new Date(ts); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function toDateInput(ts) { return toLocalInput(ts).slice(0, 10); }
+
+/* ---- dates saved as text by older versions ---- */
+function localeDMY() { try { return /^\s*25\b/.test(new Date(2026, 11, 25).toLocaleDateString()); } catch (e) { return false; } }
+function parseLocaleDate(str) {
+  const m = String(str || '').match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}),?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp])?/);
+  if (!m) return NaN;
+  const a = +m[1], b = +m[2], y = +m[3]; let h = +m[4]; const mi = +m[5], sec = +(m[6] || 0);
+  let day, mon;
+  if (a > 12) { day = a; mon = b; } else if (b > 12) { day = b; mon = a; } else if (localeDMY()) { day = a; mon = b; } else { day = b; mon = a; }
+  if (m[7]) { const pm = /p/i.test(m[7]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; }
+  return new Date(y, mon - 1, day, h, mi, sec).getTime();
+}
+function entryTime(e) {
+  if (e.ts) return e.ts;
+  let t = parseLocaleDate(e.date);
+  if (isNaN(t)) t = Date.parse(e.date);
+  return isNaN(t) ? e.id : t;
+}
+function migrateData() {
+  let changed = false;
+  if (!Array.isArray(state.services) || state.services === defaultState.services) { state.services = []; changed = true; }
+  if (!state.svInterval || state.svInterval === defaultState.svInterval) { state.svInterval = { oil: 0, tune: 0, filter: 0, brake: 0 }; changed = true; }
+  state.fuels.forEach(f => { if (!f.ts) { f.ts = entryTime(f); changed = true; } });
+  state.trips.forEach(t => { if (!t.ts) { t.ts = entryTime(t); changed = true; } });
+  if (changed) persistState();
+}
+
+/* ---- route: encode, simplify, draw ---- */
+function encNum(n) {
+  n = n < 0 ? ~(n << 1) : n << 1;
+  let out = '';
+  while (n >= 0x20) { out += String.fromCharCode((0x20 | (n & 0x1f)) + 63); n >>= 5; }
+  return out + String.fromCharCode(n + 63);
+}
+function encodePoly(pts) {
+  let out = '', pa = 0, po = 0;
+  pts.forEach(p => { const a = Math.round(p[0] * 1e5), b = Math.round(p[1] * 1e5); out += encNum(a - pa) + encNum(b - po); pa = a; po = b; });
+  return out;
+}
+function decodePoly(str) {
+  const out = []; let i = 0, la = 0, lo = 0;
+  while (i < str.length) {
+    let r = 0, sh = 0, b;
+    do { b = str.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20 && i < str.length);
+    la += (r & 1) ? ~(r >> 1) : (r >> 1);
+    r = 0; sh = 0;
+    do { b = str.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20 && i < str.length);
+    lo += (r & 1) ? ~(r >> 1) : (r >> 1);
+    out.push([la / 1e5, lo / 1e5]);
+  }
+  return out;
+}
+function simplifyPts(pts, tolM) {
+  if (!pts || pts.length < 3) return pts || [];
+  const k = 111320, c = Math.cos(pts[0][0] * Math.PI / 180);
+  const X = p => p[1] * k * c, Y = p => p[0] * k;
+  const keep = new Array(pts.length).fill(false);
+  keep[0] = keep[pts.length - 1] = true;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    let maxD = 0, idx = -1;
+    const ax = X(pts[a]), ay = Y(pts[a]), bx = X(pts[b]), by = Y(pts[b]);
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    for (let i = a + 1; i < b; i++) {
+      const px = X(pts[i]), py = Y(pts[i]);
+      let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      if (d > maxD) { maxD = d; idx = i; }
+    }
+    if (idx > -1 && maxD > tolM) { keep[idx] = true; stack.push([a, idx], [idx, b]); }
+  }
+  return pts.filter((p, i) => keep[i]);
+}
+function mapSvg(pts) {
+  const W = 640, H = 380, pad = 46;
+  const proj = (lat, lon, z) => {
+    const n = 256 * Math.pow(2, z), sn = Math.sin(lat * Math.PI / 180);
+    return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * n];
+  };
+  const lats = pts.map(p => p[0]), lons = pts.map(p => p[1]);
+  const minLat = Math.min(...lats), maxLat = Math.max(...lats), minLon = Math.min(...lons), maxLon = Math.max(...lons);
+  let z = 17;
+  for (; z > 2; z--) {
+    const a = proj(maxLat, minLon, z), b = proj(minLat, maxLon, z);
+    if (b[0] - a[0] <= W - 2 * pad && b[1] - a[1] <= H - 2 * pad) break;
+  }
+  const a = proj(maxLat, minLon, z), b = proj(minLat, maxLon, z);
+  const ox = (a[0] + b[0]) / 2 - W / 2, oy = (a[1] + b[1]) / 2 - H / 2;
+  const n = Math.pow(2, z);
+  let tiles = '';
+  for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++) {
+    for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) {
+      if (ty < 0 || ty >= n) continue;
+      const wx = ((tx % n) + n) % n;
+      tiles += `<image href="https://tile.openstreetmap.org/${z}/${wx}/${ty}.png" x="${(tx * 256 - ox).toFixed(1)}" y="${(ty * 256 - oy).toFixed(1)}" width="256" height="256"/>`;
+    }
+  }
+  const xy = p => { const q = proj(p[0], p[1], z); return [q[0] - ox, q[1] - oy]; };
+  const d = pts.map((p, i) => { const q = xy(p); return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ');
+  const s0 = xy(pts[0]), e0 = xy(pts[pts.length - 1]);
+  const marker = (q, color, label) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="13" fill="${color}" stroke="#fff" stroke-width="3"/><text x="${q[0].toFixed(1)}" y="${(q[1] + 5).toFixed(1)}" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">${label}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#dfe6ee"/>${tiles}<path d="${d}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/><path d="${d}" fill="none" stroke="#2563eb" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>${marker(s0, '#16a34a', 'A')}${marker(e0, '#dc2626', 'B')}<text x="${W - 6}" y="${H - 6}" font-family="Arial, sans-serif" font-size="10" fill="#334155" text-anchor="end">© OpenStreetMap contributors</text></svg>`;
+}
+function gmapsUrl(pts) {
+  const o = pts[0], dst = pts[pts.length - 1];
+  let u = 'https://www.google.com/maps/dir/?api=1&origin=' + o[0] + ',' + o[1] + '&destination=' + dst[0] + ',' + dst[1] + '&travelmode=two-wheeler';
+  const mid = pts.slice(1, -1);
+  if (mid.length) {
+    const k = Math.min(8, mid.length), wp = [];
+    for (let i = 1; i <= k; i++) wp.push(mid[Math.floor(i * mid.length / (k + 1))]);
+    u += '&waypoints=' + wp.map(p => p[0] + ',' + p[1]).join('%7C');
+  }
+  return u;
+}
+let curMapPts = null;
+function openGmaps(pts) { if (pts && pts.length >= 2) window.open(gmapsUrl(pts), '_blank'); }
+function viewTripMap(id) {
+  const t = state.trips.find(x => x.id === id);
+  if (!t || !t.route) return alert('No route was saved for this trip.');
+  curMapPts = decodePoly(t.route);
+  $('mapTitle').textContent = (t.from || '') + ' → ' + (t.to || '');
+  $('mapInfo').textContent = t.distance.toFixed(2) + ' km • ' + fmtDT(entryTime(t));
+  $('mapBox').innerHTML = mapSvg(curMapPts);
+  $('mapScreen').classList.add('show');
+}
+function closeMap() { $('mapScreen').classList.remove('show'); }
+
+/* ---- one small form used for every edit ---- */
+let formCfg = null;
+function fieldHtml(f) {
+  const id = 'ff_' + f.id, v = esc(f.value == null ? '' : f.value);
+  if (f.type === 'select') return `<label>${f.label}</label><select id="${id}">${f.options.map(o => `<option value="${o[0]}"${o[0] === f.value ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>`;
+  const t = f.type === 'number' ? 'text' : f.type, im = f.type === 'number' ? ' inputmode="decimal"' : '';
+  return `<label>${f.label}</label><input type="${t}" id="${id}"${im} value="${v}" />`;
+}
+function openForm(cfg) {
+  formCfg = cfg;
+  $('frmTitle').textContent = cfg.title;
+  $('frmErr').textContent = '';
+  $('frmDel').style.display = cfg.onDelete ? 'block' : 'none';
+  $('frmFields').innerHTML = cfg.fields.map(fieldHtml).join('');
+  $('formScreen').classList.add('show');
+}
+async function submitForm() {
+  if (!formCfg) return;
+  const vals = {};
+  formCfg.fields.forEach(f => { vals[f.id] = $('ff_' + f.id).value; });
+  const err = await formCfg.onSave(vals);
+  if (err) { $('frmErr').textContent = err; return; }
+  closeForm();
+}
+function closeForm() { $('formScreen').classList.remove('show'); formCfg = null; }
+function deleteForm() {
+  if (formCfg && formCfg.onDelete && confirm(formCfg.deleteMsg || 'Delete this entry?')) { formCfg.onDelete(); closeForm(); }
+}
+
+function editMeter() {
+  openForm({
+    title: 'Edit meter reading',
+    fields: [{ id: 'm', label: 'Current meter reading (km)', type: 'number', value: state.currentMeter.toFixed(2) }],
+    onSave: v => {
+      const m = parseFloat(v.m);
+      if (isNaN(m) || m < 0) return 'Enter a valid meter reading.';
+      state.currentMeter = +m.toFixed(2);
+      persistState(); renderAll();
+    }
+  });
+}
+
+function recalcFuel(f, ts, own, relief, rate, meter) {
+  const total = own + relief, liters = +(total / rate).toFixed(2);
+  Object.assign(f, {
+    ts, date: new Date(ts).toLocaleString(), own: +own.toFixed(2), relief: +relief.toFixed(2), total: +total.toFixed(2), rate: +rate.toFixed(2), meter: +meter.toFixed(2),
+    liters, effOwnCost: liters > 0 ? +(own / liters).toFixed(2) : 0, estRange: +(liters * mpl()).toFixed(2),
+    mode: own === 0 ? 'Relief-Only' : relief > 0 ? 'Split (Own+Relief)' : 'Own Paid'
+  });
+}
+function editFuel(id) {
+  const f = state.fuels.find(x => x.id === id);
+  if (!f) return;
+  openForm({
+    title: 'Edit fuel entry',
+    fields: [
+      { id: 'dt', label: 'Date & time', type: 'datetime-local', value: toLocalInput(entryTime(f)) },
+      { id: 'own', label: 'Own paid (PKR)', type: 'number', value: f.own },
+      { id: 'relief', label: 'Relief / company (PKR)', type: 'number', value: f.relief },
+      { id: 'rate', label: 'Fuel rate (PKR/L)', type: 'number', value: f.rate },
+      { id: 'meter', label: 'Odometer (km)', type: 'number', value: f.meter }
+    ],
+    onSave: v => {
+      const own = parseFloat(v.own) || 0, relief = parseFloat(v.relief) || 0, rate = parseFloat(v.rate), meter = parseFloat(v.meter);
+      if (!v.dt) return 'Choose the date.';
+      if (!(rate > 0)) return 'Enter a valid fuel rate.';
+      if (own + relief <= 0) return 'Enter an amount.';
+      recalcFuel(f, new Date(v.dt).getTime(), own, relief, rate, isNaN(meter) ? f.meter : meter);
+      persistState(); renderAll();
+    },
+    onDelete: () => { state.fuels = state.fuels.filter(x => x.id !== id); persistState(); renderAll(); },
+    deleteMsg: 'Delete this fuel entry?'
+  });
+}
+function editTrip(id) {
+  const t = state.trips.find(x => x.id === id);
+  if (!t) return;
+  openForm({
+    title: 'Edit trip',
+    fields: [
+      { id: 'dt', label: 'Date & time', type: 'datetime-local', value: toLocalInput(entryTime(t)) },
+      { id: 'from', label: 'From', type: 'text', value: t.from || '' },
+      { id: 'to', label: 'To', type: 'text', value: t.to || '' },
+      { id: 'dist', label: 'Distance (km). The meter reading is not changed.', type: 'number', value: t.distance }
+    ],
+    onSave: v => {
+      const d = parseFloat(v.dist);
+      if (!v.dt) return 'Choose the date.';
+      if (isNaN(d) || d < 0) return 'Enter a valid distance.';
+      const ts = new Date(v.dt).getTime();
+      Object.assign(t, { ts, date: new Date(ts).toLocaleString(), from: v.from.trim(), to: v.to.trim(), distance: +d.toFixed(2), fuelUsed: +(d / mpl()).toFixed(2), endMeter: +(t.startMeter + d).toFixed(2) });
+      persistState(); renderAll();
+    },
+    onDelete: () => { state.trips = state.trips.filter(x => x.id !== id); persistState(); renderAll(); },
+    deleteMsg: 'Delete this trip? The meter reading is not changed.'
+  });
+}
+
+/* ---- service records ---- */
+const SV_TYPES = { oil: 'Engine Oil', tune: 'Tuning / Service', filter: 'Filter', brake: 'Brake', other: 'Other' };
+const SV_MAIN = ['oil', 'tune', 'filter', 'brake'];
+function svLast(type) {
+  let best = null;
+  (state.services || []).forEach(r => { if (r.type === type && (!best || r.ts > best.ts)) best = r; });
+  return best;
+}
+function setSvInterval(type, val) {
+  state.svInterval = state.svInterval || {};
+  state.svInterval[type] = Math.max(0, parseFloat(val) || 0);
+  persistState(); renderService();
+}
+function addService(type) { serviceForm(null, type || 'oil'); }
+function editService(id) { const r = (state.services || []).find(x => x.id === id); if (r) serviceForm(r); }
+function serviceForm(rec, type) {
+  const r = rec || { type, ts: Date.now(), km: state.currentMeter, cost: '', note: '' };
+  openForm({
+    title: rec ? 'Edit service record' : 'Add service record',
+    fields: [
+      { id: 'type', label: 'What was done', type: 'select', value: r.type, options: Object.entries(SV_TYPES) },
+      { id: 'date', label: 'Date', type: 'date', value: toDateInput(r.ts) },
+      { id: 'km', label: 'Meter reading at that time (km)', type: 'number', value: r.km },
+      { id: 'cost', label: 'Cost in PKR (optional)', type: 'number', value: r.cost },
+      { id: 'note', label: 'Note (optional)', type: 'text', value: r.note || '' }
+    ],
+    onSave: v => {
+      const km = parseFloat(v.km);
+      if (isNaN(km) || km < 0) return 'Enter a valid meter reading.';
+      if (!v.date) return 'Choose the date.';
+      const cost = parseFloat(v.cost);
+      const data = { type: v.type, ts: new Date(v.date + 'T12:00:00').getTime(), km, cost: isNaN(cost) ? 0 : cost, note: v.note.trim() };
+      if (rec) Object.assign(rec, data); else state.services.unshift({ id: Date.now(), ...data });
+      persistState(); renderAll();
+    },
+    onDelete: rec ? () => { state.services = state.services.filter(x => x.id !== rec.id); persistState(); renderAll(); } : null,
+    deleteMsg: 'Delete this service record?'
+  });
+}
+function renderService() {
+  const cards = SV_MAIN.map(type => {
+    const last = svLast(type), iv = (state.svInterval && state.svInterval[type]) || 0;
+    let chip = '<span class="sv-chip sv-none">No record</span>', lastTxt = 'Not recorded yet', since = '';
+    if (last) {
+      const km = Math.max(0, state.currentMeter - last.km), days = Math.max(0, Math.floor((Date.now() - last.ts) / 86400000));
+      lastTxt = fmtDate(last.ts) + ' • at ' + last.km.toFixed(0) + ' km';
+      since = km.toFixed(0) + ' km and ' + days + ' day' + (days === 1 ? '' : 's') + ' since then';
+      if (iv > 0) {
+        const r = km / iv;
+        chip = r >= 1 ? '<span class="sv-chip sv-over">Overdue</span>' : r >= 0.9 ? '<span class="sv-chip sv-soon">Due soon</span>' : '<span class="sv-chip sv-ok">OK</span>';
+        since += ' • next at ' + (last.km + iv).toFixed(0) + ' km';
+      } else chip = '<span class="sv-chip sv-none">Done</span>';
+    }
+    return `<div class="sv-card"><div class="sv-head"><span>${SV_TYPES[type]}</span>${chip}</div><div class="sv-last">${lastTxt}</div><div class="sv-since">${since}</div><div class="row"><button class="btn btn-success btn-sm" onclick="addService('${type}')">Add record</button><input type="text" inputmode="numeric" placeholder="Remind every (km)" value="${iv || ''}" onchange="setSvInterval('${type}', this.value)" style="margin-bottom:0;font-size:13px;padding:9px 10px;" /></div></div>`;
+  }).join('');
+  $('svCards').innerHTML = cards;
+  const list = (state.services || []).slice().sort((a, b) => b.ts - a.ts);
+  $('svHistory').innerHTML = list.length ? list.map(r => `<div class="tx svc"><div class="tx-top"><span>${SV_TYPES[r.type] || esc(r.type)}</span><span>${r.km.toFixed(0)} km</span></div><div class="tx-sub">${fmtDate(r.ts)}${r.cost ? ' • ' + r.cost.toFixed(0) + ' PKR' : ''}${r.note ? ' • ' + esc(r.note) : ''}</div><div class="tx-act"><button onclick="editService(${r.id})">Edit</button></div></div>`).join('') : '<p class="log-meta">No service records yet.</p>';
+}
+
+/* ---- all transactions ---- */
+let trFilter = 'all';
+function setTrFilter(f) { trFilter = f; renderTransactions(); }
+function txItems() {
+  const from = $('rpFrom').value ? new Date($('rpFrom').value + 'T00:00:00').getTime() : -Infinity;
+  const to = $('rpTo').value ? new Date($('rpTo').value + 'T23:59:59').getTime() : Infinity;
+  const out = [];
+  if (trFilter === 'all' || trFilter === 'fuel') state.fuels.forEach(f => out.push({ kind: 'fuel', t: entryTime(f), o: f }));
+  if (trFilter === 'all' || trFilter === 'trip') state.trips.forEach(x => out.push({ kind: 'trip', t: entryTime(x), o: x }));
+  if (trFilter === 'all' || trFilter === 'svc') (state.services || []).forEach(x => out.push({ kind: 'svc', t: x.ts, o: x }));
+  return out.filter(i => i.t >= from && i.t <= to).sort((a, b) => b.t - a.t);
+}
+function renderTransactions() {
+  [['trAll', 'all'], ['trFuel', 'fuel'], ['trTrip', 'trip'], ['trSvc', 'svc']].forEach(x => { $(x[0]).className = 'chip' + (trFilter === x[1] ? ' active' : ''); });
+  const items = txItems();
+  $('trCount').textContent = items.length + ' entries';
+  $('trList').innerHTML = items.length ? items.map(i => {
+    const o = i.o;
+    if (i.kind === 'fuel') return `<div class="tx"><div class="tx-top"><span>Fuel • ${fmtDT(i.t)}</span><span>${o.total.toFixed(0)} PKR</span></div><div class="tx-sub">${o.liters.toFixed(2)} L @ ${o.rate.toFixed(2)} • Own ${o.own.toFixed(0)} + Relief ${o.relief.toFixed(0)} • Meter ${o.meter.toFixed(2)} km • ${esc(o.slipId)}</div><div class="tx-act"><button onclick="shareSlip(${o.id})">Slip</button><button onclick="editFuel(${o.id})">Edit</button></div></div>`;
+    if (i.kind === 'trip') return `<div class="tx trip"><div class="tx-top"><span>${o.type === 'Start/End Trip' ? 'Trip' : 'Meter add'} • ${fmtDT(i.t)}</span><span>${o.distance.toFixed(2)} km</span></div><div class="tx-sub">${esc(o.from)} → ${esc(o.to)} • Meter ${o.startMeter} → ${o.endMeter} km</div><div class="tx-act">${o.route ? `<button onclick="viewTripMap(${o.id})">Map</button>` : ''}<button onclick="editTrip(${o.id})">Edit</button></div></div>`;
+    return `<div class="tx svc"><div class="tx-top"><span>${SV_TYPES[o.type] || esc(o.type)} • ${fmtDate(i.t)}</span><span>${o.km.toFixed(0)} km</span></div><div class="tx-sub">${o.cost ? o.cost.toFixed(0) + ' PKR' : 'Service'}${o.note ? ' • ' + esc(o.note) : ''}</div><div class="tx-act"><button onclick="editService(${o.id})">Edit</button></div></div>`;
+  }).join('') : '<p class="log-meta">Nothing here yet.</p>';
+}
+function shareTransactions() {
+  const items = txItems();
+  if (!items.length) return alert('There is nothing to share yet.');
+  const L = ['MOTOTRACK PRO - TRANSACTIONS', (state.ownerName ? state.ownerName + ' | ' : '') + (state.bikeNo || ''), '--------------------------------'];
+  items.forEach(i => {
+    const o = i.o;
+    if (i.kind === 'fuel') L.push(`${fmtDT(i.t)} | FUEL | ${o.liters.toFixed(2)} L | ${o.total.toFixed(0)} PKR (Own ${o.own.toFixed(0)}, Relief ${o.relief.toFixed(0)}) | Meter ${o.meter.toFixed(2)}`);
+    else if (i.kind === 'trip') L.push(`${fmtDT(i.t)} | TRIP | ${o.distance.toFixed(2)} km | ${o.from} -> ${o.to}`);
+    else L.push(`${fmtDate(i.t)} | SERVICE | ${SV_TYPES[o.type] || o.type} | ${o.km.toFixed(0)} km${o.cost ? ' | ' + o.cost.toFixed(0) + ' PKR' : ''}${o.note ? ' | ' + o.note : ''}`);
+  });
+  shareText('MotoTrack Transactions', L.join('\n'));
+}
+
 function exportCSV() {
   let csv = 'RecordType,SlipID_or_Type,Date,Bike,MeterStart_or_Refill,MeterEnd,Distance_km,Rate_PKR,Own_PKR,Relief_PKR,Total_PKR,Liters,EffOwnCost_PKR_L\n';
   state.fuels.forEach(f => {
@@ -1677,6 +2038,9 @@ function exportCSV() {
   });
   state.trips.forEach(t => {
     csv += `TRIP,"${t.type}","${t.date}","${state.bikeNo}",${t.startMeter},${t.endMeter},${t.distance},,,,,${t.fuelUsed},\n`;
+  });
+  (state.services || []).forEach(x => {
+    csv += `SERVICE,"${SV_TYPES[x.type] || x.type}","${fmtDT(x.ts)}","${state.bikeNo}",${x.km},,,,${x.cost || 0},,${x.cost || 0},,\n`;
   });
   if (isNative()) {
     shareFileNative(`${state.bikeNo || 'MotoTrack'}_MotoTrack_Statement.csv`, csv).catch(e => { if (!/cancel/i.test(String(e.message || e))) alert('Could not share the CSV: ' + (e.message || e)); });
@@ -1712,31 +2076,13 @@ function renderAll() {
   $('fuelMeterInput').value = state.currentMeter.toFixed(2);
 
   const totalDist = state.trips.reduce((s, t) => s + t.distance, 0);
-  $('totalDistDisplay').textContent = `${totalDist.toFixed(2)} km`;
   const totalLiters = state.fuels.reduce((s, f) => s + f.liters, 0);
-  const totalOwn = state.fuels.reduce((s, f) => s + f.own, 0);
-  const totalRelief = state.fuels.reduce((s, f) => s + f.relief, 0);
   const estBal = Math.max(0, totalLiters - totalDist / mpl());
 
   $('fuelBalanceSub').textContent = `Fuel Est: ${estBal.toFixed(2)} L`;
-  $('lastTripMini').textContent = state.trips.length ? `Last: ${state.trips[0].distance.toFixed(2)} km` : 'No trip yet';
-  $('sumOwn').textContent = `${totalOwn.toFixed(0)} PKR`;
-  $('sumLiters').textContent = `${totalLiters.toFixed(2)} L`;
-  $('sumRelief').textContent = `Relief: ${totalRelief.toFixed(0)} PKR`;
-  $('sumEffCost').textContent = `Eff. Cost: ${(totalLiters > 0 ? totalOwn / totalLiters : 0).toFixed(2)} PKR/L`;
-
-  $('fuelLogsList').innerHTML = state.fuels.length ? state.fuels.map(f => `
-    <div class="log-item">
-      <div class="log-top"><span>${f.slipId} • ${f.liters.toFixed(2)} L (${f.total.toFixed(0)} PKR)</span><span class="pill ${f.own === 0 ? 'pill-relief' : 'pill-own'}">${f.mode}</span></div>
-      <div class="log-meta">${f.date} • Own: ${f.own} | Relief: ${f.relief} | Eff: ${f.effOwnCost} PKR/L • Meter: ${f.meter} km</div>
-      <button class="btn btn-outline btn-sm" style="margin-top:6px;width:auto;" onclick="shareSlip(${f.id})">Share Slip</button>
-    </div>`).join('') : '<p class="log-meta">No fuel entries yet.</p>';
-
-  $('tripLogsList').innerHTML = state.trips.length ? state.trips.map(t => `
-    <div class="log-item">
-      <div class="log-top"><span>+${t.distance.toFixed(2)} km (${t.startMeter} → ${t.endMeter} km)</span><span>${t.fuelUsed.toFixed(2)} L</span></div>
-      <div class="log-meta">${t.date} • ${t.type} (${t.from} → ${t.to})</div>
-    </div>`).join('') : '<p class="log-meta">No trips logged yet.</p>';
+  const lt = state.trips[0];
+  $('lastTripDist').textContent = lt ? `${lt.distance.toFixed(2)} km` : '-';
+  $('lastTripSub').textContent = lt ? `${lt.from || ''} → ${lt.to || ''}` : 'No trip yet';
 
   $('cfgBikeNo').value = state.bikeNo;
   $('cfgSlipPrefix').value = state.slipPrefix;
@@ -1752,7 +2098,8 @@ function renderAll() {
   $('backupBanner').style.display = (state.trips.length + state.fuels.length > 0 && (!state.lastBackup || Date.now() - state.lastBackup > 7 * 86400000)) ? 'block' : 'none';
   $('cfgRate').value = state.defaultRate;
   renderRate();
-  $('stmtView').textContent = buildStatementText();
+  renderTransactions();
+  renderService();
   renderTripState();
   previewFuelCalc();
 }
@@ -1765,6 +2112,7 @@ scheduleMidnight();
 $('fuelDateInput').value = nowLocalInput();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { maybeAutoRate(); renderRate(); } });
 maybeAutoRate();
+migrateData();
 renderAll();
 showLock();
 ['lockPass1', 'lockPass2', 'lockRec'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitLock(); }));
