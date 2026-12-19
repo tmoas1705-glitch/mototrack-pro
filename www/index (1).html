@@ -1,0 +1,2347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>MotoTrack Pro</title>
+<style>
+  :root { --bg:#0b1120; --card:#131c31; --card-2:#19243e; --border:#263554; --text:#f1f5f9; --muted:#94a3b8; --primary:#38bdf8; --success:#22c55e; --warning:#f59e0b; --danger:#ef4444; --radius:14px; color-scheme: dark; box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+  html { scroll-padding-top: env(safe-area-inset-top,0px); background:#0b1120; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  body { background:var(--bg); color:var(--text); padding:14px 14px 40px; max-width:540px; margin:0 auto; }
+  header { display:block; background:linear-gradient(135deg,#1e293b,#0f172a); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; margin-bottom:14px; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .logo svg { width:42px; height:42px; display:block; }
+  .lock-logo svg { width:76px; height:76px; display:block; margin:0 auto 10px; }
+  .hd-top { display:flex; justify-content:space-between; align-items:center; }
+  .brand h1 small { font-size:10px; color:var(--muted); font-weight:600; margin-left:6px; }
+  .hd-user { display:flex; align-items:center; gap:12px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+  .avatar { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#38bdf8,#0369a1); color:#fff; font-weight:800; font-size:18px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:none; }
+  .avatar img { width:100%; height:100%; object-fit:cover; }
+  .avatar.big { width:88px; height:88px; font-size:32px; margin:0 auto 10px; }
+  .hd-name { font-size:17px; font-weight:800; color:#fff; line-height:1.2; }
+  .hd-sub { font-size:12px; color:var(--primary); font-weight:600; margin-top:3px; }
+  .tab-btn { font-size:11.5px; padding:10px 2px; }
+  .pencil { background:transparent; border:0; color:var(--primary); cursor:pointer; padding:2px 6px; vertical-align:middle; }
+  .pencil svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .gps-pill { font-size:11px; font-weight:700; color:var(--warning); }
+  .route { margin-bottom:12px; }
+  .route-row { display:flex; gap:12px; align-items:flex-start; }
+  .rdot { width:26px; height:26px; border-radius:50%; background:var(--success); color:#052e16; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; flex:none; margin-top:24px; }
+  .rdot.b { background:var(--danger); color:#fff; }
+  .rdot.m { background:var(--primary); color:#082f49; }
+  .rcol { flex:1; min-width:0; }
+  .btn-lg { padding:16px; font-size:16px; }
+  .live-box { background:var(--card-2); border:1px solid var(--border); border-radius:14px; padding:14px; text-align:center; margin-bottom:12px; }
+  .live-val { font-size:40px; font-weight:800; color:#fff; line-height:1.1; margin:4px 0; }
+  .chips { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .chip { background:var(--card-2); color:var(--muted); border:1px solid var(--border); padding:7px 14px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer; }
+  .chip.active { background:var(--primary); color:#082f49; border-color:var(--primary); }
+  .tx { background:var(--card-2); border:1px solid var(--border); border-left:4px solid var(--primary); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .tx.trip { border-left-color:var(--success); }
+  .tx.svc { border-left-color:var(--warning); }
+  .tx-top { display:flex; justify-content:space-between; gap:8px; font-weight:700; font-size:13px; }
+  .tx-sub { color:var(--muted); font-size:11.5px; margin-top:3px; line-height:1.4; }
+  .tx-act { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .tx-act button { background:transparent; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:5px 12px; font-size:11.5px; font-weight:700; cursor:pointer; }
+  .sv-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .sv-head { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:15px; }
+  .sv-chip { font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:999px; }
+  .sv-ok { background:rgba(34,197,94,.15); color:var(--success); }
+  .sv-soon { background:rgba(245,158,11,.15); color:var(--warning); }
+  .sv-over { background:rgba(239,68,68,.15); color:#fca5a5; }
+  .sv-none { background:rgba(148,163,184,.15); color:var(--muted); }
+  .sv-last { font-size:14px; margin:8px 0 2px; }
+  .sv-since { font-size:12px; color:var(--muted); margin-bottom:10px; min-height:16px; }
+  .mapbox { border-radius:12px; overflow:hidden; border:1px solid var(--border); background:#dfe6ee; }
+  .mapbox svg { width:100%; height:auto; display:block; }
+  .seg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px; }
+  .seg-btn { background:var(--card-2); color:var(--muted); border:1px solid var(--border); padding:9px 4px; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; }
+  .seg-btn.active { background:var(--primary); color:#082f49; border-color:var(--primary); }
+  .rp-table { width:100%; min-width:540px; border-collapse:collapse; font-size:12px; }
+  .rp-table th { color:var(--muted); font-weight:700; text-align:right; padding:8px 6px; border-bottom:1px solid var(--border); }
+  .rp-table td { text-align:right; padding:9px 6px; border-bottom:1px solid var(--border); }
+  .rp-table th:first-child, .rp-table td:first-child { text-align:left; white-space:nowrap; }
+  .rp-table tr.tot td { font-weight:800; color:var(--primary); border-top:2px solid var(--primary); border-bottom:0; }
+  .set-item { display:flex; align-items:center; gap:14px; width:100%; text-align:left; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; color:var(--text); cursor:pointer; }
+  .set-ic { width:44px; height:44px; border-radius:12px; background:rgba(56,189,248,.12); display:flex; align-items:center; justify-content:center; flex:none; }
+  .set-ic svg { width:24px; height:24px; stroke:#38bdf8; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .set-txt { flex:1; }
+  .set-txt b { display:block; font-size:15px; }
+  .set-txt small { color:var(--muted); font-size:12px; }
+  .set-go { color:var(--muted); font-size:24px; }
+  .brand h1 { font-size:18px; font-weight:800; color:#fff; }
+  .brand p { font-size:12px; color:var(--primary); font-weight:600; margin-top:2px; }
+  .badge { background:rgba(56,189,248,.14); color:var(--primary); border:1px solid rgba(56,189,248,.35); padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700; }
+  .tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:14px; }
+  .tab-btn { background:var(--card); color:var(--muted); border:1px solid var(--border); padding:10px 4px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; }
+  .tab-btn.active { background:var(--primary); color:#082f49; border-color:var(--primary); }
+  .section { display:none; } .section.active { display:block; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:15px; margin-bottom:14px; }
+  .card-title { font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); font-weight:700; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+  .stat-box { background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:12px; }
+  .stat-label { font-size:11px; color:var(--muted); }
+  .stat-val { font-size:20px; font-weight:800; margin-top:4px; color:#fff; }
+  .stat-sub { font-size:11px; color:var(--primary); margin-top:2px; }
+  label { display:block; font-size:12px; color:var(--muted); margin-bottom:5px; font-weight:600; }
+  input, select { width:100%; background:#0b1324; color:#fff; border:1px solid var(--border); border-radius:10px; padding:11px 12px; font-size:16px; margin-bottom:10px; outline:none; }
+  input:focus { border-color:var(--primary); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn { width:100%; border:none; border-radius:10px; padding:12px; font-size:14px; font-weight:700; cursor:pointer; }
+  .btn-primary { background:var(--primary); color:#082f49; }
+  .btn-success { background:var(--success); color:#052e16; }
+  .btn-warning { background:var(--warning); color:#451a03; }
+  .btn-danger { background:var(--danger); color:#fff; }
+  .btn-outline { background:transparent; color:var(--text); border:1px solid var(--border); }
+  .btn-sm { padding:8px 10px; font-size:12px; }
+  .banner { background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.35); color:#fde68a; padding:10px 12px; border-radius:10px; font-size:12px; margin-bottom:10px; line-height:1.45; }
+  .banner.ok { background:rgba(34,197,94,.12); border-color:rgba(34,197,94,.35); color:#bbf7d0; }
+  .inline-confirm { background:#172038; border:1px dashed var(--warning); border-radius:12px; padding:12px; margin:8px 0 10px; }
+  .slip-box { background:#090f1d; border:1px solid #334155; border-radius:12px; padding:14px; font-family:"Courier New",monospace; font-size:12.5px; line-height:1.6; }
+  .slip-box * { font-family:"Courier New",monospace; }
+  .slip-head { text-align:center; border-bottom:1px dashed #475569; padding-bottom:8px; margin-bottom:8px; font-weight:700; }
+  .slip-row { display:flex; justify-content:space-between; gap:8px; }
+  .slip-total { border-top:1px dashed #475569; margin-top:8px; padding-top:8px; font-weight:700; color:var(--primary); }
+  .log-item { background:var(--card-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:12.5px; }
+  .log-top { display:flex; justify-content:space-between; gap:8px; font-weight:700; margin-bottom:4px; }
+  .log-meta { color:var(--muted); font-size:11.5px; }
+  .pill { font-size:10px; padding:2px 7px; border-radius:999px; font-weight:700; white-space:nowrap; }
+  .pill-own { background:rgba(56,189,248,.15); color:var(--primary); }
+  .pill-relief { background:rgba(34,197,94,.15); color:var(--success); }
+  .overlay { position:fixed; inset:0; z-index:9000; background:rgba(5,10,20,.88); display:none; align-items:center; justify-content:center; padding:16px; }
+  .overlay.show { display:flex; }
+  #lockScreen { position:fixed; inset:0; z-index:9999; background:#0b1120; display:none; align-items:center; justify-content:center; padding:24px; }
+  #lockScreen.show { display:flex; }
+  .lock-box { width:100%; max-width:360px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:22px; text-align:center; max-height:92vh; overflow:auto; }
+  .lock-box h2 { font-size:20px; margin-bottom:6px; color:#fff; }
+  .lock-box p { font-size:12px; color:var(--muted); margin-bottom:14px; line-height:1.5; }
+  .lock-err { color:#fca5a5; font-size:12px; min-height:16px; margin-bottom:8px; }
+</style>
+</head>
+<body>
+<div id="lockScreen" class="show">
+  <div class="lock-box">
+    <div class="lock-logo"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="MotoTrack Pro"><defs><linearGradient id="lgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#lgl)"/><g transform="translate(54 56) scale(0.5) translate(-95 -70)"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g></g></svg></div>
+    <h2 id="lockTitle">MotoTrack Pro</h2>
+    <p id="lockMsg">Loading...</p>
+    <div id="recBox" style="display:none;">
+      <div id="recCode" style="font-family:'Courier New',monospace;font-size:22px;font-weight:800;letter-spacing:2px;color:var(--primary);background:#090f1d;border:1px dashed var(--primary);border-radius:12px;padding:14px;margin-bottom:10px;"></div>
+      <div class="row" style="margin-bottom:12px;">
+        <button class="btn btn-outline btn-sm" onclick="copyRec()">Copy</button>
+        <button class="btn btn-outline btn-sm" onclick="shareRec()">Share / Save</button>
+      </div>
+    </div>
+    <input type="text" id="lockRec" placeholder="Recovery code (XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" style="display:none;" />
+    <input type="password" id="lockPass1" placeholder="Password" autocomplete="off" />
+    <input type="password" id="lockPass2" placeholder="Enter password again" autocomplete="off" style="display:none;" />
+    <button class="btn btn-outline btn-sm" id="showPassBtn" style="margin-bottom:10px;" onclick="toggleShowPass()">Show password</button>
+    <div class="lock-err" id="lockErr"></div>
+    <button class="btn btn-primary" id="lockBtn" onclick="submitLock()">Unlock</button>
+    <button class="btn btn-warning" id="bioBtn" style="margin-top:8px;display:none;padding:16px;font-size:15px;" onclick="tryBiometric()">Fingerprint / Face se Unlock</button>
+    <button class="btn btn-outline btn-sm" id="forgotBtn" style="margin-top:12px;display:none;" onclick="showForgot()">Forgot password?</button>
+    <button class="btn btn-outline btn-sm" id="backBtn" style="margin-top:12px;display:none;" onclick="showLock()">Back</button>
+    <button class="btn btn-danger btn-sm" id="wipeBtn" style="margin-top:8px;display:none;" onclick="forgotPassword()">No recovery code: erase data and reset</button>
+  </div>
+</div>
+
+<div id="tripSummary" class="overlay">
+  <div class="lock-box" style="text-align:left;">
+    <h2 style="text-align:center;">Trip Summary</h2>
+    <p id="tsTime" style="text-align:center;"></p>
+    <div id="tsMap" style="margin-bottom:10px;"></div>
+    <button class="btn btn-outline btn-sm" id="tsGmaps" style="display:none;margin-bottom:12px;" onclick="openGmaps(pendingEnd &amp;&amp; pendingEnd.pts)">Open in Google Maps</button>
+    <label>From</label><input type="text" id="tsFrom" />
+    <label>To</label><input type="text" id="tsTo" />
+    <label>Distance travelled (km)</label><input type="text" inputmode="decimal" id="tsDist" oninput="tsSync('dist')" />
+    <label>New meter reading (km)</label><input type="text" inputmode="decimal" id="tsMeter" oninput="tsSync('meter')" />
+    <div class="log-meta" id="tsInfo" style="margin-bottom:12px;"></div>
+    <p style="font-size:13px;color:#fff;margin-bottom:10px;">Add this distance to the current meter reading?</p>
+    <button class="btn btn-success" onclick="confirmTrip()">Yes, add to meter</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="closeSummary()">Back (keep trip running)</button>
+    <button class="btn btn-danger btn-sm" style="margin-top:8px;" onclick="discardTrip()">Cancel &amp; discard this trip</button>
+  </div>
+</div>
+
+<input type="file" id="avatarFile" accept="image/*" style="display:none;" onchange="onAvatarFile(event)" />
+<div id="formScreen" class="overlay" style="z-index:9600;">
+  <div class="lock-box" style="text-align:left;">
+    <h2 id="frmTitle" style="text-align:center;"></h2>
+    <div id="frmFields"></div>
+    <div class="lock-err" id="frmErr"></div>
+    <button class="btn btn-success" id="frmSave" onclick="submitForm()">Save</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="closeForm()">Cancel</button>
+    <button class="btn btn-danger btn-sm" id="frmDel" style="margin-top:8px;display:none;" onclick="deleteForm()">Delete this entry</button>
+  </div>
+</div>
+<div id="mapScreen" class="overlay" style="z-index:9400;">
+  <div class="lock-box" style="text-align:left;max-width:460px;">
+    <h2 id="mapTitle" style="text-align:center;font-size:17px;"></h2>
+    <p id="mapInfo" style="text-align:center;"></p>
+    <div class="mapbox" id="mapBox"></div>
+    <button class="btn btn-primary" style="margin-top:12px;" onclick="openGmaps(curMapPts)">Open in Google Maps</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="closeMap()">Close</button>
+  </div>
+</div>
+<div id="backupPrompt" class="overlay">
+  <div class="lock-box" style="text-align:left;">
+    <h2 style="text-align:center;">Backup time</h2>
+    <p style="text-align:center;">Send a backup file to WhatsApp (for example to your own number) so your data is safe if you reinstall the app or change phone. It includes all trips and route maps.</p>
+    <button class="btn btn-success" onclick="backupPromptShare()">Share backup now</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="backupPromptLater()">Later</button>
+  </div>
+</div>
+<div id="restoreScreen" class="overlay" style="z-index:9500;">
+  <div class="lock-box" style="text-align:left;">
+    <h2 style="text-align:center;">Restore My Data</h2>
+    <p style="text-align:center;">Choose the backup file (or paste the Backup Code), then enter the same bike number and mobile number that are saved in Profile in your old app.</p>
+    <input type="file" id="rsFile" accept=".txt,text/plain" style="display:none;" onchange="onRestoreFile(event)" />
+    <button class="btn btn-primary" style="margin-bottom:10px;" onclick="document.getElementById('rsFile').click()">Choose backup file</button>
+    <label>Or paste the backup code</label>
+    <textarea id="rsCode" rows="4" placeholder="MT2:..." oninput="rsCount()" style="width:100%;background:#0b1324;color:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 12px;font-size:13px;margin-bottom:6px;outline:none;word-break:break-all;"></textarea>
+    <div class="log-meta" id="rsLen" style="margin-bottom:8px;">0 characters pasted</div>
+    <button class="btn btn-outline btn-sm" style="margin-bottom:10px;" onclick="pasteBackup()">Paste from clipboard</button>
+    <label>Bike registration number</label><input type="text" id="rsBike" autocapitalize="characters" autocomplete="off" />
+    <label>Mobile number</label><input type="tel" inputmode="numeric" id="rsMobile" maxlength="15" oninput="this.value=this.value.replace(/[^0-9+]/g,'')" />
+    <div class="lock-err" id="rsErr"></div>
+    <button class="btn btn-primary" id="rsBtn" onclick="doRestore()">Restore My Data</button>
+    <button class="btn btn-warning" id="rsSalvage" style="display:none;margin-top:8px;" onclick="doSalvage()">Recover what I can</button>
+    <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="hideRestore()">Back</button>
+  </div>
+</div>
+
+<div id="setupScreen" class="overlay">
+  <div class="lock-box" style="text-align:left;">
+    <div class="lock-logo"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="MotoTrack Pro"><defs><linearGradient id="lgs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#lgs)"/><g transform="translate(54 56) scale(0.5) translate(-95 -70)"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g></g></svg></div>
+    <h2 id="suTitle" style="text-align:center;">Welcome to MotoTrack Pro</h2>
+    <p id="suMsg" style="text-align:center;"></p>
+    <div class="avatar big" id="suAvatar"></div>
+    <div style="text-align:center;margin-bottom:12px;"><button class="btn btn-outline btn-sm" style="width:auto;" onclick="pickAvatar()">Add profile photo (optional)</button></div>
+    <label>Owner name</label><input type="text" id="suName" autocapitalize="words" autocomplete="off" placeholder="e.g. Ali Khan" oninput="capName(this)" />
+    <label>Bike registration number</label><input type="text" id="suBike" autocapitalize="characters" autocomplete="off" placeholder="e.g. KOC-1234" />
+    <label>Registration date (optional)</label><input type="date" id="suRegDate" />
+    <label>Mobile number</label><input type="tel" inputmode="numeric" id="suMobile" maxlength="15" placeholder="03001234567" oninput="this.value=this.value.replace(/[^0-9+]/g,'')" />
+    <label>CNIC (optional)</label><input type="text" inputmode="numeric" id="suCnic" maxlength="15" placeholder="12345-1234567-1" oninput="fmtCnic(this)" />
+    <label>Average mileage (km per litre)</label><input type="text" inputmode="decimal" id="suMileage" placeholder="e.g. 40" />
+    <label>Current meter reading (km)</label><input type="text" inputmode="decimal" id="suMeter" placeholder="e.g. 12500 (0 for a new bike)" />
+    <div id="suPassBox">
+      <label>Password (at least 4 characters)</label><input type="password" id="suPass1" autocomplete="off" />
+      <label>Confirm password</label><input type="password" id="suPass2" autocomplete="off" />
+    </div>
+    <div class="lock-err" id="suErr"></div>
+    <button class="btn btn-primary" id="suBtn" onclick="submitSetup()">Create Profile</button>
+    <button class="btn btn-outline" id="suRestoreBtn" style="margin-top:10px;" onclick="showRestore()">I already have an account: restore my data</button>
+  </div>
+</div>
+
+<header>
+  <div class="hd-top">
+    <div class="brand"><div class="logo"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="MotoTrack Pro"><defs><linearGradient id="lgh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#lgh)"/><g transform="translate(54 56) scale(0.5) translate(-95 -70)"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g></g></svg></div><h1>MotoTrack Pro<small id="hdVer"></small></h1></div>
+    <span class="badge" id="headerMeterBadge">0.00 km</span>
+  </div>
+  <div class="hd-user" onclick="goProfile()" style="cursor:pointer;">
+    <div class="avatar" id="hdAvatar"></div>
+    <div><div class="hd-name" id="hdName"></div><div class="hd-sub" id="bikeHeader"></div></div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('meter', this)">Trip</button>
+  <button class="tab-btn" onclick="switchTab('fuel', this)">Fuel</button>
+  <button class="tab-btn" onclick="switchTab('service', this)">Service</button>
+  <button class="tab-btn" onclick="switchTab('logs', this)">Reports</button>
+  <button class="tab-btn" onclick="switchTab('settings', this)">Settings</button>
+</div>
+
+<div id="tab-meter" class="section active">
+  <div id="backupBanner" class="banner" style="display:none;">Your data has not been backed up recently. Send a backup file to WhatsApp and keep it somewhere safe.<div style="margin-top:8px;"><button class="btn btn-warning btn-sm" onclick="shareBackupFile()">Send Backup File</button></div></div>
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-label">Current Meter <button class="pencil" onclick="editMeter()" aria-label="Edit meter reading"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div><div class="stat-val" id="currentMeterDisplay">0.00 km</div><div class="stat-sub" id="fuelBalanceSub">Fuel Est: 0.00 L</div></div>
+    <div class="stat-box"><div class="stat-label">Last trip</div><div class="stat-val" id="lastTripDist">-</div><div class="stat-sub" id="lastTripSub">No trip yet</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>Trip</span><span id="gpsStatusBadge" class="gps-pill">GPS: Checking...</span></div>
+    <div id="gpsHelpBanner" class="banner" style="display:none;">
+      <span id="gpsHelpText"></span>
+      <div style="margin-top:8px;"><button class="btn btn-warning btn-sm" onclick="requestGps()">Check / Request GPS</button></div>
+    </div>
+    <div id="lastTripBanner" class="banner ok" style="display:none;"></div>
+
+    <div id="tripStartPanel">
+      <div class="route">
+        <div class="route-row"><span class="rdot">A</span><div class="rcol"><label>From (auto from your GPS)</label><input type="text" id="startLocInput" placeholder="Detecting your location..." /></div></div>
+        <div class="route-row"><span class="rdot m">km</span><div class="rcol"><label>Start meter (km)</label><input type="number" id="tripStartMeter" step="0.01" /></div></div>
+      </div>
+      <button class="btn btn-success btn-lg" id="startTripBtn" onclick="startTrip()">Start Trip</button>
+    </div>
+
+    <div id="tripActivePanel" style="display:none;">
+      <div class="live-box"><div class="stat-label">Distance so far</div><div class="live-val" id="liveTripDist">0.00 km</div><div class="stat-sub" id="liveTripInfo"></div></div>
+      <div class="route">
+        <div class="route-row"><span class="rdot b">B</span><div class="rcol"><label>To (auto, follows you)</label><input type="text" id="endLocInput" placeholder="Your current location" /></div></div>
+      </div>
+      <div class="row">
+        <button class="btn btn-danger" id="endTripBtn" onclick="endTrip()">End &amp; Save Trip</button>
+        <button class="btn btn-outline" onclick="cancelTrip()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-fuel" class="section">
+  <div class="card">
+    <div class="card-title"><span>Record Fuel Refill</span></div>
+    <div class="banner ok" id="liveRateBox">
+      <div><b>Petrol rate (Pakistan):</b> Rs <span id="snapRate">315</span>/L</div>
+      <div class="log-meta" id="snapDate"></div>
+      <div class="row" style="margin-top:8px;">
+        <input type="text" inputmode="decimal" id="newRateInput" placeholder="New rate (PKR/L)" style="margin-bottom:0;" />
+        <button class="btn btn-success btn-sm" onclick="saveNewRate()">Save Rate</button>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <button class="btn btn-warning btn-sm" onclick="refreshRate()">Refresh Live Rate</button>
+        <a class="btn btn-outline btn-sm" style="text-align:center;text-decoration:none;display:block;" href="https://www.ogra.org.pk" target="_blank" rel="noopener">Check latest (OGRA)</a>
+      </div>
+      <div class="log-meta" id="rateNote" style="margin-top:6px;"></div>
+    </div>
+    <label>Entry Mode</label>
+    <select id="fuelMode" onchange="toggleFuelMode()">
+      <option value="own">Own Paid (with optional Relief)</option>
+      <option value="relief_only">Relief-Only (0 Own Paid)</option>
+    </select>
+    <div class="row">
+      <div><label>Fuel Rate (PKR / Liter)</label><input type="text" inputmode="decimal" id="fuelRateInput" value="315" oninput="rateTyped(); previewFuelCalc()" onchange="persistFuelRate()" /></div>
+      <div><label>Odometer at Refill (km)</label><input type="number" id="fuelMeterInput" step="0.01" /></div>
+    </div>
+    <label>Date &amp; Time</label>
+    <input type="datetime-local" id="fuelDateInput" />
+
+    <div id="ownPaidGroup">
+      <label>Own Paid Amount (PKR)</label>
+      <input type="number" id="ownAmountInput" step="1" min="0" placeholder="e.g. 1000" oninput="previewFuelCalc()" />
+    </div>
+    <div id="reliefPromptBox" class="inline-confirm">
+      <label id="reliefLabel">Optional Relief / Company Contribution (PKR)</label>
+      <input type="number" id="reliefAmountInput" step="1" min="0" value="0" placeholder="e.g. 500" oninput="previewFuelCalc()" />
+    </div>
+    <div class="stat-box" style="margin-bottom:12px;">
+      <div class="stat-label">Live Calculation Preview</div>
+      <div class="stat-val" id="fuelPreviewMain">0.00 L • 0 PKR</div>
+      <div class="stat-sub" id="fuelPreviewSub">Effective Own Cost: 0.00 PKR/L • Est. Range: 0.00 km</div>
+    </div>
+    <button class="btn btn-primary" onclick="saveFuelEntry()">Save Fuel &amp; Generate Slip</button>
+  </div>
+  <div class="card" id="latestSlipCard" style="display:none;">
+    <div class="card-title"><span>Generated Fuel Slip</span></div>
+    <div class="slip-box" id="latestSlipContent"></div>
+    <button class="btn btn-success btn-sm" style="margin-top:10px;" onclick="shareSlip(state.fuels[0] && state.fuels[0].id)">Share This Slip</button>
+  </div>
+</div>
+
+<div id="tab-logs" class="section">
+  <div class="card">
+    <div class="card-title"><span>Fuel Report</span></div>
+    <div class="seg">
+      <button class="seg-btn" id="rpD" onclick="setReportMode('day')">Daily</button>
+      <button class="seg-btn" id="rpM" onclick="setReportMode('month')">Monthly</button>
+      <button class="seg-btn" id="rpY" onclick="setReportMode('year')">Yearly</button>
+    </div>
+    <div class="row">
+      <div><label>From (optional)</label><input type="date" id="rpFrom" onchange="renderReport()" /></div>
+      <div><label>To (optional)</label><input type="date" id="rpTo" onchange="renderReport()" /></div>
+    </div>
+    <div class="log-meta" id="rpSummary" style="margin-bottom:10px;"></div>
+    <div id="rpTable" style="overflow-x:auto;"></div>
+    <button class="btn btn-outline" style="margin-top:12px;" onclick="shareReport()">Share Report</button>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>All Transactions</span><span class="log-meta" id="trCount"></span></div>
+    <div class="chips">
+      <button class="chip" id="trAll" onclick="setTrFilter('all')">All</button>
+      <button class="chip" id="trFuel" onclick="setTrFilter('fuel')">Fuel</button>
+      <button class="chip" id="trTrip" onclick="setTrFilter('trip')">Trips</button>
+      <button class="chip" id="trSvc" onclick="setTrFilter('svc')">Service</button>
+    </div>
+    <div class="log-meta" style="margin-bottom:10px;">Uses the From / To dates of the report above. Tap Edit on any entry to change or delete it.</div>
+    <div id="trList"></div>
+    <div class="row" style="margin-top:12px;">
+      <button class="btn btn-success btn-sm" onclick="shareTransactions()">Share List</button>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV()">Export CSV</button>
+    </div>
+  </div>
+</div>
+
+<div id="tab-service" class="section">
+  <button class="btn btn-primary" style="margin-bottom:12px;" onclick="addService('oil')">+ Add Service Record</button>
+  <div id="svCards"></div>
+  <div class="card"><div class="card-title"><span>Service History</span></div><div id="svHistory"></div></div>
+</div>
+
+<div id="tab-settings" class="section">
+  <div id="setMenu">
+    <button class="set-item" onclick="openSetting('profile')"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><span class="set-txt"><b>Profile</b><small>Owner name, photo, bike number, mobile, CNIC</small></span><span class="set-go">›</span></button>
+    <button class="set-item" onclick="openSetting('bike')"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h14"/><rect x="7.5" y="6" width="5" height="4"/><path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span><span class="set-txt"><b>Bike &amp; Fuel</b><small>Mileage, slip prefix, default fuel rate</small></span><span class="set-go">›</span></button>
+    <button class="set-item" onclick="openSetting('security')"><span class="set-ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="set-txt"><b>Security / Login</b><small>Password, fingerprint, recovery code</small></span><span class="set-go">›</span></button>
+    <button class="set-item" onclick="openSetting('backup')"><span class="set-ic"><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.7-7.9A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"/><path d="M12 11v6"/><path d="M9.5 13.5 12 11l2.5 2.5"/></svg></span><span class="set-txt"><b>Backup</b><small>Backup code, WhatsApp backup, reminders</small></span><span class="set-go">›</span></button>
+    <button class="set-item" onclick="openSetting('data')"><span class="set-ic"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span><span class="set-txt"><b>Data &amp; Export</b><small>Download statement, erase trips and fuel entries</small></span><span class="set-go">›</span></button>
+    <button class="set-item" onclick="openSetting('about')"><span class="set-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6"/></svg></span><span class="set-txt"><b>About</b><small>App version and build</small></span><span class="set-go">›</span></button>
+  </div>
+  <div id="setPage" style="display:none;">
+    <button class="btn btn-outline btn-sm" style="margin-bottom:12px;" onclick="closeSetting()">‹ Back to Settings</button>
+
+    <div class="card set-sec" id="set-profile" style="display:none;">
+      <div class="card-title"><span>Profile</span></div>
+      <div class="avatar big" id="avatarPreview"></div>
+      <div class="row" style="margin-bottom:12px;">
+        <button class="btn btn-outline btn-sm" onclick="pickAvatar()">Choose photo</button>
+        <button class="btn btn-outline btn-sm" onclick="removeAvatar()">Remove photo</button>
+      </div>
+      <label>Owner Name</label><input type="text" id="cfgOwner" autocapitalize="words" autocomplete="off" oninput="capName(this)" />
+      <label>Bike Registration Number</label><input type="text" id="cfgBikeNo" autocapitalize="characters" autocomplete="off" />
+      <label>Registration Date</label><input type="date" id="cfgRegDate" />
+      <label>Mobile Number</label><input type="tel" inputmode="numeric" id="cfgMobile" maxlength="15" oninput="this.value=this.value.replace(/[^0-9+]/g,'')" />
+      <label>CNIC</label><input type="text" inputmode="numeric" id="cfgCnic" maxlength="15" placeholder="12345-1234567-1" oninput="fmtCnic(this)" />
+      <button class="btn btn-success" onclick="saveSettings()">Save Profile</button>
+    </div>
+
+    <div class="card set-sec" id="set-bike" style="display:none;">
+      <div class="card-title"><span>Bike &amp; Fuel</span></div>
+      <label>Slip Prefix</label><input type="text" id="cfgSlipPrefix" autocapitalize="characters" />
+      <label>Average Mileage (km/L)</label><input type="text" inputmode="decimal" id="cfgMileage" />
+      <label>Default Fuel Rate (PKR/L)</label><input type="text" inputmode="decimal" id="cfgRate" />
+      <button class="btn btn-success" onclick="saveSettings()">Save</button>
+    </div>
+
+    <div class="card set-sec" id="set-security" style="display:none;">
+      <div class="card-title"><span>Security / Login</span></div>
+      <label><input type="checkbox" id="bioToggle" style="width:auto;margin:0 8px 0 0;vertical-align:middle;" onchange="toggleBiometric(this)" /> Fingerprint / Face unlock</label>
+      <div class="log-meta" id="bioNote" style="margin:6px 0 8px;"></div>
+      <div class="log-meta" id="recNote" style="margin:0 0 12px;"></div>
+      <label>Current Password</label><input type="password" id="oldPass" />
+      <label>New Password (at least 4 characters)</label><input type="password" id="newPass" />
+      <label>New Password again</label><input type="password" id="newPass2" />
+      <button class="btn btn-success" onclick="changePassword()">Change Password</button>
+      <button class="btn btn-warning" style="margin-top:8px;" onclick="makeRecovery()">Create New Recovery Code (enter Current Password above first)</button>
+      <button class="btn btn-outline" style="margin-top:8px;" onclick="lockNow()">Lock App Now</button>
+    </div>
+
+    <div class="card set-sec" id="set-backup" style="display:none;">
+      <div class="card-title"><span>Backup</span></div>
+      <div class="log-meta" id="backupNote" style="margin-bottom:4px;"></div>
+      <div class="log-meta" id="backupLockNote" style="margin-bottom:12px;"></div>
+      <button class="btn btn-success" onclick="shareBackupFile()">Send Backup File to WhatsApp</button>
+      <div class="log-meta" style="margin:6px 0 14px;">Recommended. Sends everything as one file: all trips with their route maps, photo, fuel and service records. No copy and paste, so nothing can get cut.</div>
+      <button class="btn btn-outline" onclick="copyBackup()">Copy Backup Code (text)</button>
+      <div class="log-meta" style="margin:6px 0 14px;">Short text version. It does not include the photo and route maps.</div>
+      <label><input type="checkbox" id="remindToggle" style="width:auto;margin:0 8px 0 0;vertical-align:middle;" onchange="toggleRemind(this)" /> Remind me to back up at 12:00 AM and 12:00 PM</label>
+      <div class="log-meta" style="margin-top:10px;">WhatsApp does not allow apps to send messages by themselves, so the app reminds you twice a day and you tap once to send. To restore (new phone or after reinstalling): tap "I already have an account: restore my data", choose the backup file, and type the bike number and mobile number shown above. Anyone who has the file and knows those two numbers can read your data, so keep it private.</div>
+    </div>
+
+    <div class="card set-sec" id="set-data" style="display:none;">
+      <div class="card-title"><span>Data &amp; Export</span></div>
+      <button class="btn btn-outline" style="margin-bottom:8px;" onclick="exportCSV()">Download Full CSV Statement</button>
+      <button class="btn btn-danger" onclick="resetAllData()">Erase All Trips &amp; Fuel Entries</button>
+    </div>
+
+    <div class="card set-sec" id="set-about" style="display:none;">
+      <div class="card-title"><span>About</span></div>
+      <div class="log-meta" id="aboutText" style="font-size:13px;line-height:1.8;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'mototrack_pro_v1';
+const defaultState = { ownerName:'', bikeNo:'', slipPrefix:'', mileage:0, regDate:'', mobile:'', cnic:'', profileDone:false, services:[], svInterval:{ oil:0, tune:0, filter:0, brake:0, tyref:0, tyrer:0 }, svDate:{}, svNotified:{}, defaultRate:311, rateValue:311, rateDay:'2026-12-16', rateSource:'', rateAsOf:'', rateFetchedAt:0, avatar:'', backupRemind:true, currentMeter:0, activeTrip:null, trips:[], fuels:[] };
+function mpl() { return state.mileage > 0 ? state.mileage : 1; }
+function titleCase(t) { return String(t || '').replace(/(^|[\s\-'’.])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }
+function capName(el) {
+  const v = el.value, t = titleCase(v);
+  if (v !== t) { const pos = el.selectionStart; el.value = t; try { el.setSelectionRange(pos, pos); } catch (e) {} }
+}
+function derivedPrefix(b) { return ((String(b || '').match(/[A-Za-z]+/) || ['BIKE'])[0]).toUpperCase().slice(0, 4); }
+function fmtCnic(el) {
+  const d = el.value.replace(/\D/g, '').slice(0, 13);
+  el.value = d.length > 12 ? d.slice(0, 5) + '-' + d.slice(5, 12) + '-' + d.slice(12) : d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+}
+let state = loadState();
+let gpsWatchId = null;
+let rateEdited = false;
+let lastGeoAt = 0, autoEndName = '';
+function rateTyped() { rateEdited = true; }
+const APP_VERSION = 'v15';
+const $ = id => document.getElementById(id);
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return { ...defaultState, ...JSON.parse(raw) };
+  } catch (e) {}
+  return { ...defaultState, trips: [], fuels: [], services: [], svInterval: {}, svDate: {}, svNotified: {} };
+}
+let warnedFull = false;
+function persistState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return; } catch (e) {}
+  const withRoute = (state.trips || []).filter(t => t.route);
+  for (let i = withRoute.length - 1; i >= 0; i--) {
+    delete withRoute[i].route;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!warnedFull) { warnedFull = true; alert('The app storage was almost full, so the oldest route maps were removed. Your trips are still saved. Tip: send a Backup File from Settings > Backup.'); }
+      return;
+    } catch (e) {}
+  }
+  if (!warnedFull) { warnedFull = true; alert('The app storage is full and the latest change could not be saved. Please send a Backup File from Settings > Backup.'); }
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  $('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+  renderAll();
+  if (tab === 'settings') closeSetting();
+  if (tab === 'fuel') maybeAutoRate();
+}
+
+function requestGps() {
+  const badge = $('gpsStatusBadge');
+  if (!navigator.geolocation) { badge.textContent = 'GPS: Unsupported'; return; }
+  badge.textContent = 'GPS: Requesting...';
+  navigator.geolocation.getCurrentPosition(pos => {
+    const coords = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+    badge.textContent = 'GPS ready';
+    badge.style.color = 'var(--success)';
+    $('gpsHelpBanner').style.display = 'none';
+    if (!state.activeTrip && !$('startLocInput').value) $('startLocInput').value = coords;
+    if (state.activeTrip && !$('endLocInput').value) $('endLocInput').value = coords;
+    placeName(pos.coords.latitude, pos.coords.longitude).then(n => {
+      if (!n) return;
+      if (!state.activeTrip && isCoords($('startLocInput').value)) $('startLocInput').value = n;
+      if (state.activeTrip && isCoords($('endLocInput').value)) $('endLocInput').value = n;
+    });
+  }, err => {
+    badge.textContent = 'GPS off';
+    badge.style.color = 'var(--danger)';
+    $('gpsHelpText').textContent = 'Turn on Location for this app in your phone settings, then tap the button below.';
+    $('gpsHelpBanner').style.display = 'block';
+  }, { enableHighAccuracy: true, timeout: 8000 });
+}
+
+const geoCache = {};
+function isCoords(s) { return /^-?\d+\.\d+,\s*-?\d+\.\d+$/.test((s || '').trim()); }
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]); }
+async function placeName(lat, lon) {
+  const key = lat.toFixed(4) + ',' + lon.toFixed(4);
+  if (geoCache[key]) return geoCache[key];
+  let name = '';
+  try {
+    const r = await withTimeout(fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=en&lat=${lat}&lon=${lon}`, { headers: { 'Accept': 'application/json', 'User-Agent': 'MotoTrackPro/1.0' } }), 4000);
+    const j = await r.json();
+    const a = j.address || {};
+    const parts = [a.road || a.pedestrian || a.neighbourhood, a.suburb || a.neighbourhood || a.quarter, a.city || a.town || a.village || a.state_district].filter((p, i, arr) => p && arr.indexOf(p) === i);
+    name = parts.slice(0, 3).join(', ') || (j.display_name || '').split(',').slice(0, 3).join(',').trim();
+  } catch (e) {}
+  if (!name) {
+    try {
+      const r = await withTimeout(fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`), 5000);
+      const j = await r.json();
+      name = [j.locality, j.city || j.principalSubdivision].filter((p, i, arr) => p && arr.indexOf(p) === i).join(', ');
+    } catch (e) {}
+  }
+  if (name) geoCache[key] = name;
+  return name;
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) ** 2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+let geoBusy = false, geoLast = null, starting = false, ending = false;
+
+function getPos(timeout) {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error('no gps'));
+    navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: timeout || 8000, maximumAge: 0 });
+  });
+}
+
+function addGpsPoint(pos) {
+  const t = state.activeTrip;
+  if (!t) return;
+  const { latitude, longitude, accuracy } = pos.coords;
+  t.pts = t.pts || [];
+  t.acc = Math.round(accuracy || 0);
+  t.curLat = latitude; t.curLon = longitude;
+  if (accuracy && accuracy > 50) return;
+  if (t.lastLat === null || t.lastLat === undefined) { t.lastLat = latitude; t.lastLon = longitude; t.lastTs = pos.timestamp; t.pts.push([+latitude.toFixed(5), +longitude.toFixed(5)]); return; }
+  const d = haversineKm(t.lastLat, t.lastLon, latitude, longitude) * 1000;
+  const dt = (pos.timestamp - (t.lastTs || pos.timestamp)) / 1000;
+  const minMove = Math.max(8, (accuracy || 0) * 0.5);
+  if (d >= minMove && (dt <= 0 || d / dt < 60)) {
+    t.gpsKm = +(t.gpsKm + d / 1000).toFixed(3);
+    t.lastLat = latitude; t.lastLon = longitude; t.lastTs = pos.timestamp;
+    const lp = t.pts[t.pts.length - 1];
+    if (!lp || haversineKm(lp[0], lp[1], latitude, longitude) * 1000 >= 25) t.pts.push([+latitude.toFixed(5), +longitude.toFixed(5)]);
+  }
+}
+
+function updateEndName() {
+  const t = state.activeTrip;
+  if (!t || t.curLat === undefined || t.curLat === null) return;
+  if (!$('endLocInput').dataset.manual) $('endLocInput').value = autoEndName || `${t.curLat.toFixed(5)}, ${t.curLon.toFixed(5)}`;
+  const moved = geoLast ? haversineKm(geoLast.lat, geoLast.lon, t.curLat, t.curLon) * 1000 : Infinity;
+  if (geoBusy || Date.now() - lastGeoAt < 20000 || moved < 150) return;
+  geoBusy = true; lastGeoAt = Date.now();
+  const lat = t.curLat, lon = t.curLon;
+  placeName(lat, lon).then(n => {
+    geoBusy = false;
+    if (n) {
+      geoLast = { lat, lon }; autoEndName = n;
+      if (state.activeTrip && !$('endLocInput').dataset.manual) $('endLocInput').value = n;
+    }
+  }).catch(() => { geoBusy = false; });
+}
+
+let bgWatcherId = null;
+function bgPlugin() {
+  try { const C = window.Capacitor; return (isNative() && C.Plugins && C.Plugins.BackgroundGeolocation) || null; } catch (e) { return null; }
+}
+function removeBgWatcher() {
+  const id = bgWatcherId;
+  bgWatcherId = null;
+  const bg = bgPlugin();
+  if (bg && id && id !== 'pending') { try { bg.removeWatcher({ id }); } catch (e) {} }
+}
+async function ensureNotifPermission() {
+  try {
+    const ln = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
+    if (!ln) return;
+    const st = await ln.checkPermissions();
+    if (st && st.display !== 'granted') await ln.requestPermissions();
+  } catch (e) {}
+}
+
+function startGpsWatch() {
+  if (gpsWatchId !== null || bgWatcherId !== null) return;
+  const bg = bgPlugin();
+  if (bg) {
+    try {
+      bgWatcherId = 'pending';
+      const r = bg.addWatcher({
+        backgroundTitle: 'MotoTrack trip in progress',
+        backgroundMessage: 'Recording your trip distance. Tap to open the app.',
+        requestPermissions: true, stale: false, distanceFilter: 5
+      }, (loc, err) => {
+        if (err || !loc || !state.activeTrip) return;
+        addGpsPoint({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy }, timestamp: loc.time || Date.now() });
+        updateEndName();
+        persistState(); renderTripState();
+      });
+      Promise.resolve(r).then(id => { bgWatcherId = id; if (!state.activeTrip) removeBgWatcher(); }).catch(() => { bgWatcherId = null; });
+      return;
+    } catch (e) { bgWatcherId = null; }
+  }
+  if (!navigator.geolocation) return;
+  gpsWatchId = navigator.geolocation.watchPosition(pos => {
+    if (!state.activeTrip) return;
+    addGpsPoint(pos);
+    updateEndName();
+    persistState(); renderTripState();
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 0 });
+}
+
+async function startTrip() {
+  if (starting) return;
+  starting = true;
+  const btn = $('startTripBtn');
+  btn.disabled = true; btn.textContent = 'Getting your location...';
+  try {
+    await ensureNotifPermission();
+    const sMeter = parseFloat($('tripStartMeter').value);
+    const startMeter = isNaN(sMeter) ? state.currentMeter : sMeter;
+    const manual = !!$('startLocInput').dataset.manual && $('startLocInput').value.trim();
+    let pos = null;
+    try { pos = await getPos(6000); } catch (e) {}
+    const good = pos && (!pos.coords.accuracy || pos.coords.accuracy <= 50);
+    const stamp = new Date().toLocaleString();
+    let startLoc = manual ? $('startLocInput').value.trim() : '';
+    if (!startLoc && pos) startLoc = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+    state.activeTrip = {
+      startTime: stamp, startTs: Date.now(), startMeter: +startMeter.toFixed(2), startLoc: startLoc || 'Start Point', gpsKm: 0, pts: good ? [[+pos.coords.latitude.toFixed(5), +pos.coords.longitude.toFixed(5)]] : [],
+      lastLat: good ? pos.coords.latitude : null, lastLon: good ? pos.coords.longitude : null, lastTs: good ? pos.timestamp : 0,
+      curLat: pos ? pos.coords.latitude : null, curLon: pos ? pos.coords.longitude : null, acc: pos ? Math.round(pos.coords.accuracy || 0) : 0
+    };
+    if (!manual && pos) {
+      placeName(pos.coords.latitude, pos.coords.longitude).then(n => {
+        if (n && state.activeTrip && state.activeTrip.startTime === stamp) { state.activeTrip.startLoc = n; persistState(); renderTripState(); }
+      });
+    }
+    startGpsWatch();
+    persistState(); renderAll();
+  } finally {
+    starting = false;
+    btn.disabled = false; btn.textContent = 'Start Trip';
+  }
+}
+
+
+function stopGpsWatch() {
+  autoEndName = ''; geoLast = null; lastGeoAt = 0; geoBusy = false;
+  removeBgWatcher();
+  if (gpsWatchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+}
+
+let pendingEnd = null;
+
+async function endTrip() {
+  if (!state.activeTrip || ending) return;
+  ending = true;
+  const btn = $('endTripBtn');
+  btn.disabled = true; btn.textContent = 'Checking location...';
+  try {
+    const t = state.activeTrip;
+    try { addGpsPoint(await getPos(5000)); } catch (e) {}
+    const manual = !!$('endLocInput').dataset.manual && $('endLocInput').value.trim();
+    let endLoc = manual ? $('endLocInput').value.trim() : '';
+    if (!endLoc && t.curLat !== undefined && t.curLat !== null) endLoc = (await placeName(t.curLat, t.curLon)) || '';
+    if (!endLoc) endLoc = autoEndName || (t.curLat !== undefined && t.curLat !== null ? `${t.curLat.toFixed(5)}, ${t.curLon.toFixed(5)}` : 'Destination');
+    const raw = (t.pts || []).slice();
+    if (t.curLat !== undefined && t.curLat !== null) {
+      const lp = raw[raw.length - 1];
+      if (!lp || haversineKm(lp[0], lp[1], t.curLat, t.curLon) * 1000 > 5) raw.push([+t.curLat.toFixed(5), +t.curLon.toFixed(5)]);
+    }
+    pendingEnd = { dist: +t.gpsKm.toFixed(2), endLoc, startLoc: t.startLoc, startMeter: t.startMeter, startTs: t.startTs || 0, pts: (() => { let q = simplifyPts(raw, 12); if (q.length > 250) q = simplifyPts(raw, 30); return q; })() };
+    showTripSummary();
+  } finally {
+    ending = false;
+    btn.disabled = false; btn.innerHTML = 'End &amp; Save Trip';
+  }
+}
+
+function showTripSummary() {
+  const p = pendingEnd;
+  const mins = p.startTs ? Math.max(1, Math.round((Date.now() - p.startTs) / 60000)) : 0;
+  $('tsTime').textContent = mins ? `Trip time: ${mins} min` : '';
+  const hasMap = p.pts && p.pts.length >= 2;
+  $('tsMap').innerHTML = hasMap ? '<div class="mapbox">' + mapSvg(p.pts) + '</div>' : '<div class="log-meta">Route map is not available (no GPS points were recorded).</div>';
+  $('tsGmaps').style.display = hasMap ? 'block' : 'none';
+  $('tsFrom').value = p.startLoc;
+  $('tsTo').value = p.endLoc;
+  $('tsDist').value = p.dist.toFixed(2);
+  $('tsMeter').value = (p.startMeter + p.dist).toFixed(2);
+  tsSync('dist');
+  $('tripSummary').classList.add('show');
+}
+
+function tsSync(src) {
+  const p = pendingEnd;
+  if (!p) return;
+  if (src === 'dist') {
+    const d = parseFloat($('tsDist').value);
+    if (!isNaN(d) && d >= 0) $('tsMeter').value = (p.startMeter + d).toFixed(2);
+  } else {
+    const m = parseFloat($('tsMeter').value);
+    if (!isNaN(m) && m >= p.startMeter) $('tsDist').value = (m - p.startMeter).toFixed(2);
+  }
+  const d = parseFloat($('tsDist').value) || 0;
+  $('tsInfo').textContent = `Meter now ${state.currentMeter.toFixed(2)} km → new ${(p.startMeter + d).toFixed(2)} km • Est. fuel ${(d / mpl()).toFixed(2)} L`;
+}
+
+function discardTrip() {
+  if (!confirm('Discard this trip? Nothing will be saved and the meter will not change.')) return;
+  state.activeTrip = null;
+  stopGpsWatch();
+  $('endLocInput').value = ''; $('endLocInput').dataset.manual = '';
+  $('startLocInput').value = ''; $('startLocInput').dataset.manual = '';
+  closeSummary();
+  persistState(); renderAll();
+  requestGps();
+}
+
+function closeSummary() {
+  $('tripSummary').classList.remove('show');
+  pendingEnd = null;
+}
+
+function confirmTrip() {
+  const p = pendingEnd;
+  if (!p || !state.activeTrip) return closeSummary();
+  const d = parseFloat($('tsDist').value);
+  if (isNaN(d) || d < 0) return alert('Enter a valid distance.');
+  const dist = +d.toFixed(2);
+  const finalMeter = +(p.startMeter + dist).toFixed(2);
+  const from = $('tsFrom').value.trim() || p.startLoc;
+  const to = $('tsTo').value.trim() || p.endLoc;
+  const fuelUsed = +(dist / mpl()).toFixed(2);
+  state.trips.unshift({ id: Date.now(), ts: Date.now(), date: new Date().toLocaleString(), type: 'Start/End Trip', from, to, startMeter: p.startMeter, endMeter: finalMeter, distance: dist, fuelUsed, route: p.pts && p.pts.length >= 2 ? encodePoly(p.pts) : '' });
+  state.currentMeter = finalMeter;
+  state.activeTrip = null;
+  stopGpsWatch();
+  $('endLocInput').value = ''; $('endLocInput').dataset.manual = '';
+  $('startLocInput').value = ''; $('startLocInput').dataset.manual = '';
+  const banner = $('lastTripBanner');
+  banner.style.display = 'block';
+  banner.textContent = `Saved: ${from} → ${to}, ${dist.toFixed(2)} km. Meter updated to ${finalMeter.toFixed(2)} km.`;
+  closeSummary();
+  persistState(); renderAll();
+  requestGps();
+}
+
+function cancelTrip() {
+  if (!confirm('Cancel this trip? The distance recorded so far will be lost.')) return;
+  state.activeTrip = null;
+  stopGpsWatch();
+  persistState(); renderAll();
+}
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function renderRate() {
+  const stale = state.rateDay !== todayStr();
+  $('snapRate').textContent = Number(state.rateValue).toFixed(2);
+  $('snapDate').textContent = 'Last updated: ' + state.rateDay + (state.rateSource === 'live' ? ' (live' + (state.rateAsOf ? ', as of ' + state.rateAsOf : '') + ')' : state.rateSource === 'manual' ? ' (entered by you)' : '');
+  $('liveRateBox').className = 'banner' + (stale ? '' : ' ok');
+  if (document.activeElement !== $('newRateInput')) $('newRateInput').value = state.rateValue;
+  $('rateNote').textContent = stale
+    ? 'A new day has started. Check today’s rate on OGRA and tap Update Rate (rates change daily).'
+    : 'Today’s rate is saved.';
+}
+
+function saveNewRate() {
+  const v = parseFloat($('newRateInput').value);
+  if (!v || v <= 0) return alert('Enter a valid rate.');
+  state.rateValue = v;
+  state.rateDay = todayStr();
+  state.rateSource = 'manual';
+  state.defaultRate = v;
+  $('fuelRateInput').value = v;
+  rateEdited = false;
+  persistState(); renderAll();
+  $('newRateInput').value = v;
+  $('rateNote').textContent = 'Saved: Rs ' + v.toFixed(2) + '/L for ' + todayStr();
+}
+function persistFuelRate() {
+  const v = parseFloat($('fuelRateInput').value);
+  if (v > 0) { state.defaultRate = v; persistState(); }
+}
+
+function pageText(html) {
+  return String(html).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
+}
+const RATE_SOURCES = [
+  { name: 'PakWheels', url: 'https://www.pakwheels.com/petroleum-prices-in-pakistan', parse: t => {
+    const m = t.match(/Petrol Price in Pakistan is Rs\.?\s*([0-9]{3}(?:\.[0-9]{1,2})?)/i) || t.match(/Petrol \(Super\)\s*PKR\s*[0-9.]+\s*PKR\s*([0-9]{3}(?:\.[0-9]{1,2})?)/i);
+    const d = t.match(/w\.e\.f\.?\s*([0-9]{1,2}[- ][A-Za-z]+[- ][0-9]{4})/i);
+    return m ? { value: parseFloat(m[1]), asOf: d ? d[1] : '' } : null;
+  } },
+  { name: 'BOL News', url: 'https://bolnews.com/', parse: t => {
+    const m = t.match(/PETROL[^0-9]{0,60}?(?:Rs\.?|PKR)?\s*([0-9]{3}(?:\.[0-9]{1,2})?)\s*\/\s*ltr/i);
+    return m ? { value: parseFloat(m[1]), asOf: '' } : null;
+  } }
+];
+
+function maybeAutoRate() {
+  if (!state.rateFetchedAt || Date.now() - state.rateFetchedAt > 3 * 3600 * 1000 || state.rateDay !== todayStr()) fetchLiveRate(true);
+}
+
+async function fetchLiveRate(silent) {
+  if (silent && state.rateSource === 'manual' && state.rateDay === todayStr()) return false;
+  if (!silent) $('rateNote').textContent = 'Fetching live rate...';
+  const errs = [];
+  for (const src of RATE_SOURCES) {
+    try {
+      const r = await withTimeout(fetch(src.url), 12000);
+      if (r.status && r.status >= 400) throw new Error('HTTP ' + r.status);
+      const res = src.parse(pageText(await r.text()));
+      if (res && res.value >= 100 && res.value <= 800) {
+        const v = res.value;
+        state.rateValue = v; state.rateDay = todayStr(); state.defaultRate = v;
+        state.rateSource = 'live'; state.rateAsOf = res.asOf; state.rateFetchedAt = Date.now();
+        if (!silent || !rateEdited) { $('fuelRateInput').value = v; rateEdited = false; }
+        persistState(); renderAll();
+        $('rateNote').textContent = 'Live rate found: Rs ' + v.toFixed(2) + ' (' + src.name + (res.asOf ? ', as of ' + res.asOf : '') + ')';
+        return true;
+      }
+      errs.push(src.name + ': price not found on the page');
+    } catch (e) { errs.push(src.name + ': ' + String((e && e.message) || e)); }
+  }
+  renderRate();
+  $('rateNote').textContent = 'Could not get the live rate. ' + errs.join(' | ') + '. Using the saved rate; you can also type it yourself.';
+  return false;
+}
+
+async function refreshRate() {
+  await fetchLiveRate(false);
+  rateEdited = false;
+  $('fuelRateInput').value = state.rateValue;
+  previewFuelCalc();
+}
+
+function scheduleMidnight() {
+  const n = new Date();
+  const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5);
+  setTimeout(() => { fetchLiveRate(true); scheduleMidnight(); }, next - n);
+}
+
+function useSnapRate() {
+  state.defaultRate = state.rateValue;
+  $('fuelRateInput').value = state.rateValue;
+  $('cfgRate').value = state.rateValue;
+  persistState();
+  previewFuelCalc();
+}
+
+function toggleFuelMode() {
+  const mode = $('fuelMode').value;
+  if (mode === 'relief_only') {
+    $('ownPaidGroup').style.display = 'none';
+    $('ownAmountInput').value = 0;
+    $('reliefLabel').textContent = 'Relief-Only Amount (PKR)';
+  } else {
+    $('ownPaidGroup').style.display = 'block';
+    $('reliefLabel').textContent = 'Optional Relief / Company Share (PKR)';
+  }
+  previewFuelCalc();
+}
+
+function previewFuelCalc() {
+  const mode = $('fuelMode').value;
+  const rate = parseFloat($('fuelRateInput').value) || 0;
+  const own = mode === 'relief_only' ? 0 : (parseFloat($('ownAmountInput').value) || 0);
+  const relief = parseFloat($('reliefAmountInput').value) || 0;
+  const total = own + relief;
+  const liters = rate > 0 ? total / rate : 0;
+  const effOwn = liters > 0 ? own / liters : 0;
+  const estKm = liters * mpl();
+  $('fuelPreviewMain').textContent = `${liters.toFixed(2)} L • ${total.toFixed(0)} PKR`;
+  $('fuelPreviewSub').textContent = `Effective Own Cost: ${effOwn.toFixed(2)} PKR/L • Est. Range: ${estKm.toFixed(2)} km`;
+}
+
+function generateSlipId() {
+  const used = state.fuels.map(f => parseInt((String(f.slipId).match(/-(\d+)\//) || [])[1], 10) || 0);
+  const seq = String(Math.max(0, ...used) + 1).padStart(3, '0');
+  const yy = String(new Date().getFullYear()).slice(-2);
+  return `${state.slipPrefix || derivedPrefix(state.bikeNo)}-${seq}/${yy}`;
+}
+
+function nowLocalInput() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+
+function saveFuelEntry() {
+  const dv = $('fuelDateInput').value;
+  const mode = $('fuelMode').value;
+  const rate = parseFloat($('fuelRateInput').value);
+  const meter = parseFloat($('fuelMeterInput').value) || state.currentMeter;
+  const own = mode === 'relief_only' ? 0 : (parseFloat($('ownAmountInput').value) || 0);
+  const relief = parseFloat($('reliefAmountInput').value) || 0;
+  const total = own + relief;
+  if (!rate || rate <= 0) return alert('Enter a valid fuel rate.');
+  if (total <= 0) return alert('Enter an Own Paid or Relief amount.');
+
+  state.defaultRate = rate;
+  const liters = +(total / rate).toFixed(2);
+  const effOwnCost = liters > 0 ? +(own / liters).toFixed(2) : 0;
+  const estRange = +(liters * mpl()).toFixed(2);
+  const entry = {
+    id: Date.now(), ts: dv ? new Date(dv).getTime() : Date.now(), slipId: generateSlipId(), date: (dv ? new Date(dv) : new Date()).toLocaleString(), bikeNo: state.bikeNo,
+    mode: mode === 'relief_only' ? 'Relief-Only' : (relief > 0 ? 'Split (Own+Relief)' : 'Own Paid'),
+    rate: +rate.toFixed(2), meter: +meter.toFixed(2), own: +own.toFixed(2), relief: +relief.toFixed(2),
+    total: +total.toFixed(2), liters, effOwnCost, estRange
+  };
+  state.fuels.unshift(entry);
+  $('ownAmountInput').value = '';
+  $('reliefAmountInput').value = '0';
+  $('fuelDateInput').value = nowLocalInput();
+  previewFuelCalc();
+  renderSlip(entry);
+  persistState(); renderAll();
+}
+
+function renderSlip(e) {
+  $('latestSlipCard').style.display = 'block';
+  $('latestSlipContent').innerHTML = `
+    <div class="slip-head">MOTOTRACK PRO FUEL SLIP<br>${e.slipId} • ${e.bikeNo}</div>
+    <div class="slip-row"><span>Date:</span><span>${e.date}</span></div>
+    <div class="slip-row"><span>Mode:</span><span>${e.mode}</span></div>
+    <div class="slip-row"><span>Odometer:</span><span>${e.meter.toFixed(2)} km</span></div>
+    <div class="slip-row"><span>Fuel Rate:</span><span>${e.rate.toFixed(2)} PKR/L</span></div>
+    <div class="slip-row"><span>Own Paid:</span><span>${e.own.toFixed(2)} PKR</span></div>
+    <div class="slip-row"><span>Relief:</span><span>${e.relief.toFixed(2)} PKR</span></div>
+    <div class="slip-total">
+      <div class="slip-row"><span>Total Value:</span><span>${e.total.toFixed(2)} PKR</span></div>
+      <div class="slip-row"><span>Liters Filled:</span><span>${e.liters.toFixed(2)} L</span></div>
+      <div class="slip-row"><span>Eff. Own Cost/L:</span><span>${e.effOwnCost.toFixed(2)} PKR/L</span></div>
+      <div class="slip-row"><span>Est. Range (${state.mileage} km/L):</span><span>${e.estRange.toFixed(2)} km</span></div>
+    </div>`;
+}
+
+function saveSettings() {
+  state.ownerName = titleCase($('cfgOwner').value.trim());
+  state.bikeNo = $('cfgBikeNo').value.trim().toUpperCase() || state.bikeNo;
+  state.regDate = $('cfgRegDate').value;
+  state.mobile = $('cfgMobile').value.replace(/[^0-9+]/g, '');
+  state.cnic = $('cfgCnic').value.trim();
+  state.slipPrefix = $('cfgSlipPrefix').value.trim().toUpperCase() || derivedPrefix(state.bikeNo);
+  state.mileage = parseFloat($('cfgMileage').value) || state.mileage;
+  state.defaultRate = parseFloat($('cfgRate').value) || 315;
+  $('fuelRateInput').value = state.defaultRate;
+  persistState(); renderAll();
+  alert('Configuration saved!');
+}
+
+function resetAllData() {
+  if (!confirm('Erase all trips and fuel entries and set the meter to 0? Your profile and password are kept.')) return;
+  stopGpsWatch();
+  const keep = { ownerName: state.ownerName, bikeNo: state.bikeNo, slipPrefix: state.slipPrefix, mileage: state.mileage, regDate: state.regDate, mobile: state.mobile, cnic: state.cnic, profileDone: state.profileDone, avatar: state.avatar, lastBackup: state.lastBackup, backupRemind: state.backupRemind, services: state.services, svInterval: state.svInterval, svDate: state.svDate, svNotified: state.svNotified };
+  state = { ...defaultState, ...keep, trips: [], fuels: [] };
+  persistState(); renderAll();
+}
+
+const _plugins = {};
+function plugin(name) {
+  const C = window.Capacitor;
+  if (C && C.Plugins && C.Plugins[name]) return C.Plugins[name];
+  if (C && typeof C.registerPlugin === 'function') return C.registerPlugin(name);
+  throw new Error(name + ' plugin is not available');
+}
+function isNative() {
+  return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+}
+
+async function shareText(title, text) {
+  try {
+    if (isNative()) { await plugin('Share').share({ title, text, dialogTitle: 'Share' }); return; }
+    if (navigator.share) { await navigator.share({ title, text }); return; }
+    throw new Error('no share');
+  } catch (e) {
+    if (e && /cancel/i.test(String(e.message || e))) return;
+    try { await navigator.clipboard.writeText(text); alert('Text copied. Paste it into WhatsApp to send.'); }
+    catch (e2) { alert('Could not share.'); }
+  }
+}
+
+function slipText(f) {
+  return [
+    'MOTOTRACK PRO FUEL SLIP',
+    f.slipId + ' | ' + f.bikeNo,
+    'Date: ' + f.date,
+    'Mode: ' + f.mode,
+    'Odometer: ' + f.meter.toFixed(2) + ' km',
+    'Fuel Rate: ' + f.rate.toFixed(2) + ' PKR/L',
+    'Own Paid: ' + f.own.toFixed(2) + ' PKR',
+    'Relief: ' + f.relief.toFixed(2) + ' PKR',
+    'Total Value: ' + f.total.toFixed(2) + ' PKR',
+    'Liters: ' + f.liters.toFixed(2) + ' L',
+    'Eff. Own Cost: ' + f.effOwnCost.toFixed(2) + ' PKR/L'
+  ].join('\n');
+}
+
+const LOGO_G = '<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g>';
+function slipSvg(f) {
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const W = 720;
+  const rows = [
+    ['Date', f.date], ['Mode', f.mode], ['Odometer', f.meter.toFixed(2) + ' km'],
+    ['Fuel Rate', f.rate.toFixed(2) + ' PKR/L'], ['Own Paid', f.own.toFixed(2) + ' PKR'], ['Relief / Company', f.relief.toFixed(2) + ' PKR']
+  ];
+  const sums = [
+    ['Liters Filled', f.liters.toFixed(2) + ' L'], ['Effective Own Cost', f.effOwnCost.toFixed(2) + ' PKR/L'], ['Est. Range (' + (state.mileage || '-') + ' km/L)', f.estRange.toFixed(2) + ' km']
+  ];
+  const owner = state.ownerName || '';
+  let y = 210, out = '';
+  const font = 'font-family="Arial, Helvetica, sans-serif"';
+  out += '<rect x="30" y="196" width="660" height="2" fill="#e2e8f0"/>';
+  out += `<text x="40" y="236" ${font} font-size="20" fill="#64748b">OWNER</text><text x="40" y="274" ${font} font-size="30" font-weight="700" fill="#0f172a">${esc(owner || '-')}</text>`;
+  out += `<text x="680" y="236" ${font} font-size="20" fill="#64748b" text-anchor="end">BIKE NO.</text><text x="680" y="274" ${font} font-size="30" font-weight="700" fill="#0f172a" text-anchor="end">${esc(f.bikeNo || '-')}</text>`;
+  y = 320;
+  out += `<rect x="30" y="${y - 20}" width="660" height="2" fill="#e2e8f0"/>`;
+  rows.forEach((r, i) => {
+    const yy = y + 36 + i * 56;
+    out += `<text x="40" y="${yy}" ${font} font-size="23" fill="#64748b">${esc(r[0])}</text><text x="680" y="${yy}" ${font} font-size="25" font-weight="700" fill="#0f172a" text-anchor="end">${esc(r[1])}</text>`;
+    if (i < rows.length - 1) out += `<line x1="40" y1="${yy + 20}" x2="680" y2="${yy + 20}" stroke="#cbd5e1" stroke-dasharray="3 5"/>`;
+  });
+  y = y + 36 + rows.length * 56 + 6;
+  const boxH = 120 + sums.length * 48;
+  out += `<rect x="30" y="${y}" width="660" height="${boxH}" rx="18" fill="#eaf6fe" stroke="#38bdf8" stroke-width="2"/>`;
+  out += `<text x="56" y="${y + 52}" ${font} font-size="24" fill="#0369a1" font-weight="700">TOTAL VALUE</text><text x="664" y="${y + 58}" ${font} font-size="42" font-weight="800" fill="#0f172a" text-anchor="end">${esc(f.total.toFixed(2))} PKR</text>`;
+  sums.forEach((r, i) => {
+    const yy = y + 112 + i * 48;
+    out += `<text x="56" y="${yy}" ${font} font-size="22" fill="#475569">${esc(r[0])}</text><text x="664" y="${yy}" ${font} font-size="24" font-weight="700" fill="#0f172a" text-anchor="end">${esc(r[1])}</text>`;
+  });
+  y = y + boxH + 50;
+  out += `<text x="${W / 2}" y="${y}" ${font} font-size="19" fill="#94a3b8" text-anchor="middle">Generated by MotoTrack Pro</text>`;
+  const H = y + 40;
+  const head = `<rect width="${W}" height="${H}" fill="#ffffff"/><rect width="${W}" height="170" fill="#0b1120"/>` +
+    `<defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>` +
+    `<rect x="36" y="38" width="96" height="96" rx="24" fill="url(#sg)"/><g transform="translate(84 87) scale(0.5) translate(-95 -70)">${LOGO_G}</g>` +
+    `<text x="156" y="82" ${font} font-size="42" font-weight="800" fill="#ffffff">MotoTrack Pro</text><text x="156" y="124" ${font} font-size="24" fill="#38bdf8" letter-spacing="4">FUEL SLIP</text>` +
+    `<text x="684" y="82" font-family="Courier New, monospace" font-size="30" font-weight="700" fill="#ffffff" text-anchor="end">${esc(f.slipId)}</text>`;
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${head}${out}</svg>`, W, H };
+}
+
+function slipPng(f) {
+  return new Promise((resolve, reject) => {
+    const { svg, W, H } = slipSvg(f);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = W * 2; c.height = H * 2;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/png').split(',')[1]);
+      } catch (e) { reject(e); }
+    };
+    img.onerror = () => reject(new Error('Could not draw the slip image.'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+
+async function shareImageFile(name, b64, title) {
+  if (isNative()) {
+    const r = await plugin('Filesystem').writeFile({ path: name, data: b64, directory: 'CACHE' });
+    await plugin('Share').share({ title, url: r.uri, dialogTitle: 'Share' });
+    return;
+  }
+  const bin = b64ToBytes(b64);
+  const file = new File([bin], name, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title }); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name; a.click();
+}
+
+async function shareSlip(id) {
+  const f = state.fuels.find(x => x.id === id);
+  if (!f) return alert('Save a fuel entry first.');
+  try {
+    const b64 = await slipPng(f);
+    await shareImageFile('FuelSlip_' + String(f.slipId).replace(/[^A-Za-z0-9_-]/g, '_') + '.png', b64, 'Fuel Slip ' + f.slipId);
+  } catch (e) {
+    if (e && /cancel/i.test(String(e.message || e))) return;
+    shareText('Fuel Slip ' + f.slipId, slipText(f));
+  }
+}
+
+function buildStatementText() {
+  const L = [];
+  const dist = state.trips.reduce((s, t) => s + t.distance, 0);
+  const liters = state.fuels.reduce((s, f) => s + f.liters, 0);
+  const own = state.fuels.reduce((s, f) => s + f.own, 0);
+  const relief = state.fuels.reduce((s, f) => s + f.relief, 0);
+  L.push('MOTOTRACK PRO STATEMENT');
+  L.push((state.ownerName ? state.ownerName + ' | ' : '') + (state.bikeNo || '') + ' | ' + new Date().toLocaleString());
+  L.push('--------------------------------');
+  L.push('Current Meter: ' + state.currentMeter.toFixed(2) + ' km');
+  L.push('Total Distance: ' + dist.toFixed(2) + ' km');
+  L.push('Total Fuel: ' + liters.toFixed(2) + ' L');
+  L.push('Own Paid: ' + own.toFixed(0) + ' PKR');
+  L.push('Relief: ' + relief.toFixed(0) + ' PKR');
+  L.push('Eff. Own Cost: ' + (liters > 0 ? own / liters : 0).toFixed(2) + ' PKR/L');
+  L.push('');
+  L.push('FUEL SLIPS (' + state.fuels.length + ')');
+  state.fuels.slice().reverse().forEach(f => {
+    L.push(f.slipId + ' | ' + f.date);
+    L.push('  ' + f.liters.toFixed(2) + ' L @ ' + f.rate.toFixed(2) + ' = ' + f.total.toFixed(0) + ' PKR (Own ' + f.own.toFixed(0) + ', Relief ' + f.relief.toFixed(0) + ') | Meter ' + f.meter.toFixed(2));
+  });
+  L.push('');
+  L.push('TRIPS / METER (' + state.trips.length + ')');
+  state.trips.slice().reverse().forEach(t => {
+    L.push(t.date + ' | ' + t.distance.toFixed(2) + ' km (' + t.startMeter + ' to ' + t.endMeter + ') ' + t.type);
+  });
+  return L.join('\n');
+}
+
+function shareStatement() {
+  shareText('MotoTrack Statement ' + state.bikeNo, buildStatementText());
+}
+
+async function shareFileNative(name, content) {
+  const r = await plugin('Filesystem').writeFile({ path: name, data: content, directory: 'CACHE', encoding: 'utf8' });
+  await plugin('Share').share({ title: name, url: r.uri, dialogTitle: 'Share' });
+}
+
+const AUTH_KEY = 'mototrack_auth_v1';
+let auth = loadAuth();
+let unlocked = false;
+let hiddenAt = 0;
+
+function loadAuth() { try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch (e) { return null; } }
+function saveAuth() { try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (e) {} }
+function newSalt() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+
+async function hashPass(pass, salt) {
+  const data = new TextEncoder().encode(salt + ':' + pass);
+  if (window.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 5381;
+  for (const b of data) h = ((h << 5) + h + b) | 0;
+  return 'x' + h;
+}
+
+const BIO_NAMES = ['BiometricAuthNative', 'BiometricAuth'];
+async function bioCall(method, opts) {
+  let lastErr;
+  for (const n of BIO_NAMES) {
+    try {
+      const pl = plugin(n);
+      if (typeof pl[method] !== 'function') throw new Error(n + '.' + method + ' is not available');
+      return await pl[method](opts);
+    }
+    catch (e) {
+      lastErr = e;
+      if (!/not implemented|not available|unimplemented/i.test(String((e && e.message) || e))) throw e;
+    }
+  }
+  throw lastErr || new Error('no biometric');
+}
+let bioInfo = '';
+async function bioAvailable() {
+  bioInfo = '';
+  if (!isNative()) { bioInfo = 'not running as an installed app'; return false; }
+  try {
+    const r = await bioCall('checkBiometry');
+    bioInfo = 'type=' + r.biometryType + ', available=' + r.isAvailable + (r.reason ? ', reason=' + r.reason : '') + (r.code ? ', code=' + r.code : '');
+    return !!(r && r.isAvailable);
+  } catch (e) { bioInfo = 'plugin error: ' + String((e && e.message) || e) + ' | native plugins: ' + Object.keys((window.Capacitor && Capacitor.Plugins) || {}).join(', '); return false; }
+}
+async function bioAuth(reason) {
+  const opts = { reason, cancelTitle: 'Cancel', allowDeviceCredential: false, androidTitle: 'MotoTrack Pro', androidSubtitle: reason };
+  try { await bioCall('internalAuthenticate', opts); }
+  catch (e) {
+    if (/not implemented|unimplemented|not available/i.test(String((e && e.message) || e))) await bioCall('authenticate', opts);
+    else throw e;
+  }
+  return true;
+}
+
+let lockMode = 'unlock';
+let nudged = false;
+
+function genRecovery() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(12);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i = 0; i < 12; i++) bytes[i] = Math.floor(Math.random() * 256);
+  const c = Array.from(bytes).map(x => A[x % A.length]).join('');
+  return c.slice(0, 4) + '-' + c.slice(4, 8) + '-' + c.slice(8, 12);
+}
+function normRec(x) { return (x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+
+function setLockUI(o) {
+  $('lockTitle').textContent = o.title;
+  $('lockMsg').textContent = o.msg;
+  $('recBox').style.display = o.rec ? 'block' : 'none';
+  $('lockRec').style.display = o.recInput ? 'block' : 'none';
+  $('lockPass1').style.display = o.p1 ? 'block' : 'none';
+  $('lockPass2').style.display = o.p2 ? 'block' : 'none';
+  $('lockPass1').placeholder = o.p1ph || 'Password';
+  $('lockPass1').type = 'password'; $('lockPass2').type = 'password';
+  $('showPassBtn').textContent = 'Show password';
+  $('showPassBtn').style.display = o.p1 ? 'block' : 'none';
+  $('lockBtn').style.display = o.btn ? 'block' : 'none';
+  $('lockBtn').textContent = o.btn || '';
+  $('forgotBtn').style.display = o.forgot ? 'block' : 'none';
+  $('backBtn').style.display = o.back ? 'block' : 'none';
+  $('wipeBtn').style.display = o.wipe ? 'block' : 'none';
+  $('bioBtn').style.display = o.bio ? 'block' : 'none';
+  $('lockPass1').value = ''; $('lockPass2').value = ''; $('lockRec').value = ''; $('lockErr').textContent = '';
+}
+
+function toggleShowPass() {
+  const t = $('lockPass1').type === 'password' ? 'text' : 'password';
+  $('lockPass1').type = t; $('lockPass2').type = t;
+  $('showPassBtn').textContent = t === 'text' ? 'Hide password' : 'Show password';
+}
+
+function showSetup() {
+  const fresh = !auth;
+  $('suTitle').textContent = fresh ? 'Welcome to MotoTrack Pro' : 'Complete your profile';
+  $('suMsg').textContent = fresh ? 'Enter your details once. You can change them later in Settings.' : 'Please confirm your details once. Your trips and fuel entries are kept.';
+  $('suPassBox').style.display = fresh ? 'block' : 'none';
+  $('suRestoreBtn').style.display = fresh ? 'block' : 'none';
+  $('suBtn').textContent = fresh ? 'Create Profile & Set Password' : 'Save Profile';
+  renderAvatar();
+  $('suName').value = state.ownerName || '';
+  $('suBike').value = state.bikeNo || '';
+  $('suRegDate').value = state.regDate || '';
+  $('suMobile').value = state.mobile || '';
+  $('suCnic').value = state.cnic || '';
+  $('suMileage').value = state.mileage > 0 ? state.mileage : '';
+  $('suMeter').value = state.currentMeter > 0 ? state.currentMeter : '';
+  $('suPass1').value = ''; $('suPass2').value = ''; $('suErr').textContent = '';
+  $('setupScreen').classList.add('show');
+}
+
+async function submitSetup() {
+  const fresh = !auth;
+  const err = m => { $('suErr').textContent = m; };
+  const name = titleCase($('suName').value.trim());
+  const bike = $('suBike').value.trim().toUpperCase();
+  const mobile = $('suMobile').value.replace(/[^0-9+]/g, '');
+  const cnic = $('suCnic').value.trim();
+  const mileage = parseFloat($('suMileage').value);
+  const meter = parseFloat($('suMeter').value);
+  const p1 = $('suPass1').value, p2 = $('suPass2').value;
+  if (name.length < 2) return err('Enter the owner name.');
+  if (!bike) return err('Enter the bike registration number.');
+  const md = mobile.replace(/\D/g, '');
+  if (md.length < 10 || md.length > 13) return err('Enter a valid mobile number.');
+  if (cnic && cnic.replace(/\D/g, '').length !== 13) return err('CNIC must have 13 digits (or leave it empty).');
+  if (!(mileage > 0)) return err('Enter the average mileage in km per litre.');
+  if (fresh) {
+    if (p1.length < 4) return err('Password must be at least 4 characters.');
+    if (p1 !== p2) return err('The two passwords do not match.');
+  }
+  state.ownerName = name; state.bikeNo = bike; state.regDate = $('suRegDate').value;
+  state.mobile = mobile; state.cnic = cnic; state.mileage = mileage;
+  if (!isNaN(meter) && meter >= 0 && !state.activeTrip) state.currentMeter = +meter.toFixed(2);
+  state.slipPrefix = state.slipPrefix || derivedPrefix(bike);
+  state.profileDone = true;
+  persistState();
+  $('setupScreen').classList.remove('show');
+  renderAll();
+  if (fresh) {
+    const salt = newSalt(), recSalt = newSalt(), code = genRecovery();
+    auth = { salt, hash: await hashPass(p1, salt), recSalt, rec: await hashPass(normRec(code), recSalt), bio: false, fails: 0, lockUntil: 0 };
+    saveAuth(); showRecovery(code);
+  }
+}
+
+function showLock() {
+  $('lockScreen').classList.add('show');
+  if (!auth) {
+    lockMode = 'setup';
+    $('lockScreen').classList.remove('show');
+    showSetup();
+  } else {
+    lockMode = 'unlock';
+    setLockUI({ title: 'MotoTrack Pro', msg: 'Enter your password to open the app.', p1: true, btn: 'Unlock', forgot: true, bio: !!auth.bio });
+    if (auth.bio) tryBiometric();
+  }
+}
+
+function showForgot() {
+  lockMode = 'forgot';
+  if (auth && auth.rec) {
+    setLockUI({ title: 'Password Reset', msg: 'Enter your recovery code and a new password. Your data stays safe.', recInput: true, p1: true, p2: true, p1ph: 'New password (at least 4)', btn: 'Reset Password', back: true, wipe: true });
+  } else {
+    setLockUI({ title: 'Password Reset', msg: 'This app has no recovery code, so the only option is to erase all data and set a new password.', back: true, wipe: true });
+  }
+}
+
+function showRecovery(code) {
+  lockMode = 'showrec';
+  $('lockScreen').classList.add('show');
+  setLockUI({ title: 'Recovery Code', msg: 'Save this code (screenshot or copy). If you forget your password, this code lets you set a new one and keeps your data. It will not be shown again.', rec: true, btn: 'I have saved the code' });
+  $('recCode').textContent = code;
+}
+async function copyRec() {
+  try { await navigator.clipboard.writeText($('recCode').textContent); alert('Recovery code copied.'); }
+  catch (e) { alert('Could not copy. Take a screenshot of the code.'); }
+}
+function shareRec() { shareText('MotoTrack Recovery Code', 'MotoTrack Pro recovery code: ' + $('recCode').textContent); }
+
+function registerFail(msg) {
+  auth.fails = (auth.fails || 0) + 1;
+  if (auth.fails >= 5) { auth.fails = 0; auth.lockUntil = Date.now() + 30000; msg += ' Wrong 5 times. Please wait 30 seconds.'; }
+  saveAuth();
+  $('lockErr').textContent = msg;
+}
+
+async function submitLock() {
+  if (lockMode === 'showrec') { unlockApp(); return; }
+  const p1 = $('lockPass1').value;
+  if (lockMode === 'setup') {
+    const p2 = $('lockPass2').value;
+    if (p1.length < 4) { $('lockErr').textContent = 'Enter at least 4 characters.'; return; }
+    if (p1 !== p2) { $('lockErr').textContent = 'The two passwords do not match.'; return; }
+    const salt = newSalt(), recSalt = newSalt(), code = genRecovery();
+    auth = { salt, hash: await hashPass(p1, salt), recSalt, rec: await hashPass(normRec(code), recSalt), bio: false, fails: 0, lockUntil: 0 };
+    saveAuth(); showRecovery(code); return;
+  }
+  const wait = auth && auth.lockUntil ? auth.lockUntil - Date.now() : 0;
+  if (wait > 0) { $('lockErr').textContent = 'Try again in ' + Math.ceil(wait / 1000) + ' seconds.'; return; }
+  if (lockMode === 'forgot') {
+    const code = normRec($('lockRec').value), p2 = $('lockPass2').value;
+    if (code.length !== 12) { $('lockErr').textContent = 'The recovery code has 12 letters/numbers (XXXX-XXXX-XXXX).'; return; }
+    if (p1.length < 4) { $('lockErr').textContent = 'The new password must be at least 4 characters.'; return; }
+    if (p1 !== p2) { $('lockErr').textContent = 'Enter the same new password in both boxes.'; return; }
+    if (await hashPass(code, auth.recSalt) !== auth.rec) { registerFail('Wrong recovery code.'); return; }
+    const salt = newSalt(), recSalt = newSalt(), newCode = genRecovery();
+    auth.salt = salt; auth.hash = await hashPass(p1, salt);
+    auth.recSalt = recSalt; auth.rec = await hashPass(normRec(newCode), recSalt);
+    auth.fails = 0; auth.lockUntil = 0;
+    saveAuth(); showRecovery(newCode); return;
+  }
+  if (await hashPass(p1, auth.salt) === auth.hash) { auth.fails = 0; auth.lockUntil = 0; saveAuth(); unlockApp(); }
+  else { registerFail('Wrong password.'); $('lockPass1').value = ''; }
+}
+
+function unlockApp() {
+  unlocked = true;
+  $('lockScreen').classList.remove('show');
+  renderSecurity();
+  if (!state.profileDone) showSetup();
+  setTimeout(checkBackupDue, 700);
+  scheduleBackupReminders();
+  scheduleServiceReminders();
+  if (auth && !auth.rec && !nudged) {
+    nudged = true;
+    setTimeout(() => alert('No recovery code is set yet. Go to Settings > Security / Login and create one, so you do not lose your data if you forget your password.'), 400);
+  }
+}
+function lockNow() { unlocked = false; showLock(); }
+async function tryBiometric() {
+  try { await bioAuth('MotoTrack unlock'); unlockApp(); } catch (e) {}
+}
+
+async function renderSecurity() {
+  const ok = await bioAvailable();
+  $('bioToggle').disabled = false;
+  $('bioToggle').checked = !!(auth && auth.bio && ok);
+  $('bioNote').textContent = ok ? 'Fingerprint/face is set up on this phone. You can turn it on.' : 'Fingerprint/face check failed (' + bioInfo + '). Make sure a fingerprint is set up in your phone settings. Login will use your password.';
+  $('recNote').textContent = auth && auth.rec ? 'A recovery code is set (it helps if you forget your password).' : 'No recovery code yet. Create one with the button below.';
+}
+async function toggleBiometric(cb) {
+  if (!auth) return;
+  if (cb.checked) {
+    try {
+      if (!(await bioAvailable())) throw new Error(bioInfo || 'not available');
+      await bioAuth('Turn on fingerprint/face');
+      auth.bio = true;
+    } catch (e) {
+      cb.checked = false; auth.bio = false;
+      alert('Could not turn on fingerprint/face: ' + String((e && e.message) || e));
+    }
+  } else auth.bio = false;
+  saveAuth();
+}
+async function changePassword() {
+  if (!auth) return;
+  const o = $('oldPass').value, n = $('newPass').value, n2 = $('newPass2').value;
+  if (await hashPass(o, auth.salt) !== auth.hash) return alert('Current password is wrong.');
+  if (n.length < 4) return alert('The new password must be at least 4 characters.');
+  if (n !== n2) return alert('Enter the same new password in both boxes.');
+  auth.salt = newSalt(); auth.hash = await hashPass(n, auth.salt); saveAuth();
+  $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = '';
+  alert('Password changed.');
+}
+async function makeRecovery() {
+  if (!auth) return;
+  const o = $('oldPass').value;
+  if (await hashPass(o, auth.salt) !== auth.hash) return alert('First enter your current password in the "Current Password" box above.');
+  const code = genRecovery();
+  auth.recSalt = newSalt(); auth.rec = await hashPass(normRec(code), auth.recSalt); saveAuth();
+  $('oldPass').value = '';
+  showRecovery(code);
+}
+function forgotPassword() {
+  if (!confirm('This will erase all app data (trips, fuel entries) and you will have to set a new password. Erase the data?')) return;
+  try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(AUTH_KEY); } catch (e) {}
+  auth = null;
+  state = { ...defaultState, trips: [], fuels: [], services: [], svInterval: {}, svDate: {}, svNotified: {} };
+  persistState(); renderAll(); showLock();
+}
+
+function normBike(b) { return String(b || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function normMobile(m) { return String(m || '').replace(/\D/g, '').slice(-10); }
+function bytesToB64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function b64ToBytes(str) {
+  const bin = atob(str);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function streamBytes(bytes, stream) {
+  const w = stream.writable.getWriter();
+  w.write(bytes); w.close();
+  return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+}
+async function pbkdfKey(bike, mobile, salt, algo, usages) {
+  const raw = new TextEncoder().encode(normBike(bike) + '|' + normMobile(mobile));
+  const km = await crypto.subtle.importKey('raw', raw, 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, km, algo, false, usages);
+}
+function deriveBackupKey(b, m, s) { return pbkdfKey(b, m, s, { name: 'AES-GCM', length: 256 }, ['encrypt', 'decrypt']); }
+function deriveCtrKey(b, m, s) { return pbkdfKey(b, m, s, { name: 'AES-CTR', length: 256 }, ['decrypt']); }
+
+/* full = true: everything (photo, route maps) for a backup FILE. false: short text code. */
+async function makeBackup(full) {
+  if (!state.bikeNo || normMobile(state.mobile).length < 10) throw new Error('Complete your profile first (the bike number and mobile number protect the backup).');
+  const st = { ...state, activeTrip: null };
+  if (!full) { st.avatar = ''; st.trips = state.trips.map(t => { const c = { ...t }; delete c.route; return c; }); }
+  /* most important data first, the photo last: if a message is ever cut short, the trips and the password survive */
+  const { avatar, trips, fuels, services, ...rest } = st;
+  const data = { v: 2, at: Date.now(), full: !!full, auth: auth ? { ...auth, bio: false } : null, state: { ...rest, trips, fuels, services, avatar } };
+  let bytes = new TextEncoder().encode(JSON.stringify(data));
+  let flag = 0;
+  if (typeof CompressionStream === 'function') { try { bytes = await streamBytes(bytes, new CompressionStream('gzip')); flag = 1; } catch (e) {} }
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveBackupKey(state.bikeNo, state.mobile, salt);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes));
+  const out = new Uint8Array(33 + ct.length);
+  out[0] = flag;
+  out[1] = (ct.length >>> 24) & 255; out[2] = (ct.length >>> 16) & 255; out[3] = (ct.length >>> 8) & 255; out[4] = ct.length & 255;
+  out.set(salt, 5); out.set(iv, 21); out.set(ct, 33);
+  return 'MT2:' + bytesToB64(out);
+}
+function parseBackupCode(code) {
+  const t = String(code || '').replace(/\s+/g, '');
+  const fmt = t.slice(0, 4);
+  if (fmt !== 'MT1:' && fmt !== 'MT2:') throw new Error('This is not a MotoTrack backup code.');
+  let bytes;
+  try { bytes = b64ToBytes(t.slice(4)); } catch (e) { throw new Error('The code contains characters that do not belong to a backup code. Copy the whole message again.'); }
+  const o = fmt === 'MT2:' ? 5 : 1, hdr = o + 28;
+  if (bytes.length < hdr + 17) throw new Error('The backup code is incomplete. Copy the whole message again.');
+  const ctLen = fmt === 'MT2:' ? ((bytes[1] << 24) | (bytes[2] << 16) | (bytes[3] << 8) | bytes[4]) >>> 0 : null;
+  return { fmt, flag: bytes[0], ctLen, hdr, salt: bytes.slice(o, o + 16), iv: bytes.slice(o + 16, o + 28), ct: bytes.slice(hdr), chars: t.length - 4,
+    complete: ctLen === null ? null : bytes.length - hdr === ctLen };
+}
+/* Same key, but without the integrity check: tells "wrong numbers" apart from "damaged code". */
+async function ctrDecrypt(p, bike, mobile, ct) {
+  const ck = await deriveCtrKey(bike, mobile, p.salt);
+  const counter = new Uint8Array(16);
+  counter.set(p.iv, 0); counter[15] = 2;
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CTR', counter, length: 32 }, ck, ct));
+}
+async function keyLooksRight(p, bike, mobile) {
+  try {
+    const first = await ctrDecrypt(p, bike, mobile, p.ct.slice(0, 32));
+    return p.flag === 1 ? (first[0] === 0x1f && first[1] === 0x8b) : first[0] === 0x7b;
+  } catch (e) { return false; }
+}
+async function decodeBackup(code, bike, mobile) {
+  const p = parseBackupCode(code);
+  const key = await deriveBackupKey(bike, mobile, p.salt);
+  let data = null;
+  try {
+    let plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.iv }, key, p.ct));
+    if (p.flag === 1) plain = await streamBytes(plain, new DecompressionStream('gzip'));
+    data = JSON.parse(new TextDecoder().decode(plain));
+  } catch (e) {
+    let msg, salvage = false;
+    if (await keyLooksRight(p, bike, mobile)) {
+      salvage = true;
+      msg = p.complete === false
+        ? 'Your bike and mobile number are correct, but the code is incomplete: ' + p.chars + ' of about ' + (Math.ceil((p.hdr + p.ctLen) / 3) * 4) + ' characters were pasted. Copy the whole message again, or tap "Recover what I can".'
+        : 'Your bike and mobile number are correct, but some characters of the code were lost or changed while copying. Copy the whole message again, or tap "Recover what I can".';
+    } else msg = 'The bike number or mobile number does not match this backup. Type exactly what is saved in Profile in the old app.';
+    const err = new Error(msg); err.salvage = salvage; throw err;
+  }
+  if (!data || !data.state) throw new Error('The backup is not valid.');
+  return data;
+}
+function applyBackup(data) {
+  state = { ...defaultState, ...data.state, activeTrip: null, trips: data.state.trips || [], fuels: data.state.fuels || [], services: data.state.services || [] };
+  auth = data.auth || null;
+  persistState();
+  if (auth) saveAuth();
+}
+async function restoreFromCode(code, bike, mobile) { applyBackup(await decodeBackup(code, bike, mobile)); }
+
+/* ---- recover what can be read from a damaged or cut code ---- */
+async function gunzipPartial(bytes) {
+  const ds = new DecompressionStream('gzip'), w = ds.writable.getWriter(), r = ds.readable.getReader();
+  w.write(bytes).catch(() => {}); w.close().catch(() => {});
+  const chunks = []; let total = 0;
+  try { for (;;) { const x = await r.read(); if (x.done) break; chunks.push(x.value); total += x.value.length; } } catch (e) {}
+  const all = new Uint8Array(total); let o = 0;
+  chunks.forEach(c => { all.set(c, o); o += c.length; });
+  return new TextDecoder().decode(all);
+}
+function extractItems(text, key) {
+  const i = text.indexOf('"' + key + '":[');
+  if (i < 0) return [];
+  const items = []; let depth = 0, start = -1, inStr = false, esc = false;
+  for (let j = i + key.length + 4; j < text.length; j++) {
+    const c = text[j];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') { inStr = true; continue; }
+    if (c === '{') { if (depth === 0) start = j; depth++; }
+    else if (c === '}') { depth--; if (depth === 0 && start >= 0) { try { items.push(JSON.parse(text.slice(start, j + 1))); } catch (e) {} start = -1; } }
+    else if (c === ']' && depth === 0) break;
+  }
+  return items;
+}
+function extractObject(text, key) {
+  const i = text.indexOf('"' + key + '":{');
+  if (i < 0) return null;
+  let depth = 0, inStr = false, esc = false;
+  for (let j = i + key.length + 3; j < text.length; j++) {
+    const c = text[j];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') { inStr = true; continue; }
+    if (c === '{') depth++;
+    else if (c === '}') { depth--; if (depth === 0) { try { return JSON.parse(text.slice(i + key.length + 3, j + 1)); } catch (e) { return null; } } }
+  }
+  return null;
+}
+async function salvageFromCode(code, bike, mobile) {
+  const p = parseBackupCode(code);
+  if (!(await keyLooksRight(p, bike, mobile))) throw new Error('The bike number or mobile number does not match this backup.');
+  let ct = p.ct;
+  if (p.complete !== false) ct = ct.slice(0, Math.max(0, ct.length - 16));
+  const plain = await ctrDecrypt(p, bike, mobile, ct);
+  const text = p.flag === 1 ? await gunzipPartial(plain) : new TextDecoder().decode(plain);
+  const st = {};
+  ['ownerName', 'bikeNo', 'slipPrefix', 'regDate', 'mobile', 'cnic'].forEach(k => { const m = text.match(new RegExp('"' + k + '":"((?:[^"\\\\]|\\\\.)*)"')); if (m) { try { st[k] = JSON.parse('"' + m[1] + '"'); } catch (e) {} } });
+  ['mileage', 'currentMeter', 'defaultRate'].forEach(k => { const m = text.match(new RegExp('"' + k + '":(-?[0-9.]+)')); if (m) st[k] = parseFloat(m[1]); });
+  st.trips = extractItems(text, 'trips'); st.fuels = extractItems(text, 'fuels'); st.services = extractItems(text, 'services');
+  const au = extractObject(text, 'auth');
+  if (!st.trips.length && !st.fuels.length && !st.services.length && !st.ownerName) throw new Error('Nothing could be read from this code.');
+  return { state: { ...st, profileDone: !!st.ownerName }, auth: au && au.hash ? au : null };
+}
+async function verifyBackup(code) {
+  try { await decodeBackup(code, state.bikeNo, state.mobile); }
+  catch (e) { throw new Error('The backup self-check failed, so the code was not used. ' + ((e && e.message) || '')); }
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+async function copyBackup() {
+  try {
+    const code = await makeBackup(false);
+    await verifyBackup(code);
+    if (await copyText(code)) {
+      state.lastBackup = Date.now(); persistState(); renderAll();
+      alert('Backup code copied (' + code.length + ' characters, without photo and route maps). Paste it somewhere safe now. For a complete backup use "Send Backup File to WhatsApp".');
+    } else alert('Could not copy. Use "Send Backup File to WhatsApp" instead.');
+  } catch (e) { alert('Could not create the backup: ' + ((e && e.message) || e)); }
+}
+async function shareBackupFile() {
+  try {
+    const code = await makeBackup(true);
+    await verifyBackup(code);
+    const name = 'MotoTrack_Backup_' + (state.bikeNo || 'bike').replace(/[^A-Za-z0-9]/g, '') + '_' + toDateInput(Date.now()) + '.txt';
+    if (isNative()) await shareFileNative(name, code);
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' })); a.download = name; a.click(); }
+    state.lastBackup = Date.now(); persistState(); renderAll();
+  } catch (e) {
+    if (e && /cancel/i.test(String(e.message || e))) return;
+    alert('Could not create the backup file: ' + ((e && e.message) || e));
+  }
+}
+function showRestore() { $('rsErr').textContent = ''; $('restoreScreen').classList.add('show'); }
+function hideRestore() { $('restoreScreen').classList.remove('show'); }
+async function pasteBackup() {
+  try { $('rsCode').value = await navigator.clipboard.readText(); rsCount(); }
+  catch (e) { $('rsErr').textContent = 'Could not read the clipboard. Long-press inside the box and choose Paste.'; }
+}
+function rsCount() { $('rsLen').textContent = $('rsCode').value.replace(/\s+/g, '').length + ' characters pasted'; }
+function onRestoreFile(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { $('rsCode').value = String(rd.result || '').trim(); rsCount(); $('rsErr').textContent = ''; };
+  rd.readAsText(f);
+  ev.target.value = '';
+}
+function finishRestore(note) {
+  $('rsCode').value = ''; rsCount();
+  hideRestore();
+  $('setupScreen').classList.remove('show');
+  migrateData(); renderAll(); showLock();
+  alert(note || 'Your data is restored. Enter your password to continue.');
+}
+async function doRestore() {
+  const err = m => { $('rsErr').textContent = m; };
+  const code = $('rsCode').value, bike = $('rsBike').value, mobile = $('rsMobile').value;
+  $('rsSalvage').style.display = 'none';
+  if (!code.trim()) return err('Paste your backup code or choose the backup file.');
+  if (!normBike(bike) || normMobile(mobile).length < 10) return err('Enter your bike number and mobile number.');
+  const btn = $('rsBtn');
+  btn.disabled = true; btn.textContent = 'Restoring...'; err('');
+  try {
+    await restoreFromCode(code, bike, mobile);
+    finishRestore();
+  } catch (e) {
+    err((e && e.message) || 'Could not restore.');
+    if (e && e.salvage) $('rsSalvage').style.display = 'block';
+  } finally { btn.disabled = false; btn.textContent = 'Restore My Data'; }
+}
+async function doSalvage() {
+  const err = m => { $('rsErr').textContent = m; };
+  try {
+    const data = await salvageFromCode($('rsCode').value, $('rsBike').value, $('rsMobile').value);
+    applyBackup(data);
+    const n = `${state.trips.length} trips, ${state.fuels.length} fuel entries and ${state.services.length} service records`;
+    finishRestore('Recovered ' + n + '. ' + (auth ? 'Enter your old password to continue.' : 'The password could not be recovered, so you will set a new one.'));
+  } catch (e) { err((e && e.message) || 'Could not recover anything.'); }
+}
+
+const SET_TITLES = { profile: 'Profile', bike: 'Bike & Fuel', security: 'Security / Login', backup: 'Backup', data: 'Data & Export', about: 'About' };
+function goProfile() {
+  const btns = document.querySelectorAll('.tab-btn');
+  switchTab('settings', btns[4]);
+  openSetting('profile');
+}
+function openSetting(id) {
+  $('setMenu').style.display = 'none';
+  $('setPage').style.display = 'block';
+  document.querySelectorAll('.set-sec').forEach(e => { e.style.display = e.id === 'set-' + id ? 'block' : 'none'; });
+  if (id === 'security') renderSecurity();
+  window.scrollTo(0, 0);
+}
+function closeSetting() {
+  $('setPage').style.display = 'none';
+  $('setMenu').style.display = 'block';
+}
+
+function initials(n) {
+  const p = String(n || '').trim().split(/\s+/).filter(Boolean);
+  return ((p[0] ? p[0][0] : '?') + (p[1] ? p[1][0] : '')).toUpperCase();
+}
+function renderAvatar() {
+  ['hdAvatar', 'avatarPreview', 'suAvatar'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.innerHTML = state.avatar ? '<img alt="" src="' + state.avatar + '">' : initials(state.ownerName);
+  });
+}
+function pickAvatar() { $('avatarFile').click(); }
+function removeAvatar() { state.avatar = ''; persistState(); renderAll(); }
+function onAvatarFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const S = 192, c = document.createElement('canvas');
+      c.width = S; c.height = S;
+      const side = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+      state.avatar = c.toDataURL('image/jpeg', 0.8);
+      persistState(); renderAll();
+    };
+    img.onerror = () => alert('Could not read this photo.');
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+  ev.target.value = '';
+}
+
+function lastSlot(now) {
+  const d = new Date(now);
+  const noon = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime();
+  const mid = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0).getTime();
+  return now >= noon ? noon : mid;
+}
+function backupDue() {
+  if (!state.backupRemind || state.trips.length + state.fuels.length === 0) return false;
+  const slot = lastSlot(Date.now());
+  return (state.lastBackup || 0) < slot && (state.backupSnoozeSlot || 0) < slot;
+}
+function checkBackupDue() {
+  if (unlocked && backupDue() && !$('backupPrompt').classList.contains('show')) $('backupPrompt').classList.add('show');
+}
+function backupPromptLater() {
+  state.backupSnoozeSlot = lastSlot(Date.now());
+  persistState();
+  $('backupPrompt').classList.remove('show');
+}
+async function backupPromptShare() {
+  $('backupPrompt').classList.remove('show');
+  await shareBackupFile();
+}
+async function scheduleBackupReminders() {
+  try {
+    const ln = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
+    if (!ln) return;
+    await ln.cancel({ notifications: [{ id: 9001 }, { id: 9002 }] });
+    if (!state.backupRemind) return;
+    const st = await ln.checkPermissions();
+    if (st && st.display !== 'granted') {
+      const r = await ln.requestPermissions();
+      if (!r || r.display !== 'granted') return;
+    }
+    const mk = (id, hour) => ({ id, title: 'MotoTrack backup time', body: 'Tap to open the app and share your backup code to WhatsApp.', smallIcon: 'ic_tracking', schedule: { on: { hour, minute: 0 }, allowWhileIdle: true } });
+    await ln.schedule({ notifications: [mk(9001, 0), mk(9002, 12)] });
+  } catch (e) {}
+}
+function toggleRemind(cb) {
+  state.backupRemind = cb.checked;
+  persistState();
+  scheduleBackupReminders();
+}
+
+let reportMode = 'month';
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function periodKey(t, mode) {
+  const d = new Date(t), y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0');
+  return mode === 'year' ? String(y) : mode === 'month' ? y + '-' + m : y + '-' + m + '-' + dd;
+}
+function periodLabel(k, mode) {
+  const p = k.split('-');
+  return mode === 'year' ? k : mode === 'month' ? MON[+p[1] - 1] + ' ' + p[0] : (+p[2]) + ' ' + MON[+p[1] - 1] + ' ' + p[0];
+}
+function buildReport() {
+  const from = $('rpFrom').value ? new Date($('rpFrom').value + 'T00:00:00').getTime() : -Infinity;
+  const to = $('rpTo').value ? new Date($('rpTo').value + 'T23:59:59').getTime() : Infinity;
+  const map = {};
+  const get = k => map[k] || (map[k] = { key: k, liters: 0, own: 0, relief: 0, total: 0, km: 0 });
+  state.fuels.forEach(f => {
+    const t = entryTime(f);
+    if (t < from || t > to) return;
+    const r = get(periodKey(t, reportMode));
+    r.liters += f.liters; r.own += f.own; r.relief += f.relief; r.total += f.total;
+  });
+  state.trips.forEach(x => {
+    const t = entryTime(x);
+    if (t < from || t > to) return;
+    get(periodKey(t, reportMode)).km += x.distance;
+  });
+  const rows = Object.values(map).sort((a, b) => b.key.localeCompare(a.key));
+  const tot = rows.reduce((a, r) => ({ liters: a.liters + r.liters, own: a.own + r.own, relief: a.relief + r.relief, total: a.total + r.total, km: a.km + r.km }), { liters: 0, own: 0, relief: 0, total: 0, km: 0 });
+  return { rows, tot };
+}
+function setReportMode(m) { reportMode = m; renderReport(); }
+function renderReport() {
+  [['rpD', 'day'], ['rpM', 'month'], ['rpY', 'year']].forEach(x => { $(x[0]).className = 'seg-btn' + (reportMode === x[1] ? ' active' : ''); });
+  const { rows, tot } = buildReport();
+  const used = tot.km / mpl();
+  $('rpSummary').textContent = rows.length
+    ? `Total: ${tot.liters.toFixed(2)} L fuel • ${tot.total.toFixed(0)} PKR spent • ${tot.km.toFixed(1)} km`
+    : 'No fuel entries or trips in this period yet.';
+  const n0 = v => v.toFixed(0), n2 = v => v.toFixed(2);
+  const body = rows.map(r => `<tr><td>${periodLabel(r.key, reportMode)}</td><td>${n2(r.liters)}</td><td>${n0(r.own)}</td><td>${n0(r.relief)}</td><td>${n0(r.total)}</td><td>${r.km.toFixed(1)}</td><td>${n2(r.km / mpl())}</td></tr>`).join('');
+  $('rpTable').innerHTML = rows.length
+    ? `<table class="rp-table"><thead><tr><th>Period</th><th>Fuel (L)</th><th>Own (PKR)</th><th>Relief (PKR)</th><th>Total (PKR)</th><th>Km</th><th>Used (L)</th></tr></thead><tbody>${body}<tr class="tot"><td>Total</td><td>${n2(tot.liters)}</td><td>${n0(tot.own)}</td><td>${n0(tot.relief)}</td><td>${n0(tot.total)}</td><td>${tot.km.toFixed(1)}</td><td>${n2(used)}</td></tr></tbody></table><div class="log-meta" style="margin-top:8px;">Fuel (L) = petrol bought. Used (L) = distance divided by your average mileage (estimate).</div>`
+    : '';
+}
+function shareReport() {
+  const { rows, tot } = buildReport();
+  if (!rows.length) return alert('There is nothing to share yet.');
+  const title = reportMode === 'day' ? 'Daily' : reportMode === 'month' ? 'Monthly' : 'Yearly';
+  const L = ['MOTOTRACK PRO - ' + title.toUpperCase() + ' FUEL REPORT', (state.ownerName ? state.ownerName + ' | ' : '') + (state.bikeNo || ''), '--------------------------------'];
+  rows.forEach(r => L.push(`${periodLabel(r.key, reportMode)}: ${r.liters.toFixed(2)} L | Own ${r.own.toFixed(0)} | Relief ${r.relief.toFixed(0)} | Total ${r.total.toFixed(0)} PKR | ${r.km.toFixed(1)} km`));
+  L.push('--------------------------------');
+  L.push(`TOTAL: ${tot.liters.toFixed(2)} L | ${tot.total.toFixed(0)} PKR (Own ${tot.own.toFixed(0)}, Relief ${tot.relief.toFixed(0)}) | ${tot.km.toFixed(1)} km`);
+  shareText(title + ' Fuel Report', L.join('\n'));
+}
+
+const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function pad2(n) { return String(n).padStart(2, '0'); }
+function fmtDate(ts) { const d = new Date(ts); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); }
+function fmtDT(ts) {
+  const d = new Date(ts); let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+  return fmtDate(ts) + ', ' + h + ':' + pad2(d.getMinutes()) + ' ' + ap;
+}
+function toLocalInput(ts) { const d = new Date(ts); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function toDateInput(ts) { return toLocalInput(ts).slice(0, 10); }
+
+/* ---- dates saved as text by older versions ---- */
+function localeDMY() { try { return /^\s*25\b/.test(new Date(2026, 11, 25).toLocaleDateString()); } catch (e) { return false; } }
+function parseLocaleDate(str) {
+  const m = String(str || '').match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}),?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp])?/);
+  if (!m) return NaN;
+  const a = +m[1], b = +m[2], y = +m[3]; let h = +m[4]; const mi = +m[5], sec = +(m[6] || 0);
+  let day, mon;
+  if (a > 12) { day = a; mon = b; } else if (b > 12) { day = b; mon = a; } else if (localeDMY()) { day = a; mon = b; } else { day = b; mon = a; }
+  if (m[7]) { const pm = /p/i.test(m[7]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; }
+  return new Date(y, mon - 1, day, h, mi, sec).getTime();
+}
+function entryTime(e) {
+  if (e.ts) return e.ts;
+  let t = parseLocaleDate(e.date);
+  if (isNaN(t)) t = Date.parse(e.date);
+  return isNaN(t) ? e.id : t;
+}
+function migrateData() {
+  let changed = false;
+  if (!Array.isArray(state.services) || state.services === defaultState.services) { state.services = []; changed = true; }
+  if (!state.svInterval || state.svInterval === defaultState.svInterval) { state.svInterval = {}; changed = true; }
+  if (!state.svDate || state.svDate === defaultState.svDate) { state.svDate = {}; changed = true; }
+  if (!state.svNotified || state.svNotified === defaultState.svNotified) { state.svNotified = {}; changed = true; }
+  state.fuels.forEach(f => { if (!f.ts) { f.ts = entryTime(f); changed = true; } });
+  state.trips.forEach(t => { if (!t.ts) { t.ts = entryTime(t); changed = true; } });
+  if (changed) persistState();
+}
+
+/* ---- route: encode, simplify, draw ---- */
+function encNum(n) {
+  n = n < 0 ? ~(n << 1) : n << 1;
+  let out = '';
+  while (n >= 0x20) { out += String.fromCharCode((0x20 | (n & 0x1f)) + 63); n >>= 5; }
+  return out + String.fromCharCode(n + 63);
+}
+function encodePoly(pts) {
+  let out = '', pa = 0, po = 0;
+  pts.forEach(p => { const a = Math.round(p[0] * 1e5), b = Math.round(p[1] * 1e5); out += encNum(a - pa) + encNum(b - po); pa = a; po = b; });
+  return out;
+}
+function decodePoly(str) {
+  const out = []; let i = 0, la = 0, lo = 0;
+  while (i < str.length) {
+    let r = 0, sh = 0, b;
+    do { b = str.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20 && i < str.length);
+    la += (r & 1) ? ~(r >> 1) : (r >> 1);
+    r = 0; sh = 0;
+    do { b = str.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20 && i < str.length);
+    lo += (r & 1) ? ~(r >> 1) : (r >> 1);
+    out.push([la / 1e5, lo / 1e5]);
+  }
+  return out;
+}
+function simplifyPts(pts, tolM) {
+  if (!pts || pts.length < 3) return pts || [];
+  const k = 111320, c = Math.cos(pts[0][0] * Math.PI / 180);
+  const X = p => p[1] * k * c, Y = p => p[0] * k;
+  const keep = new Array(pts.length).fill(false);
+  keep[0] = keep[pts.length - 1] = true;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    let maxD = 0, idx = -1;
+    const ax = X(pts[a]), ay = Y(pts[a]), bx = X(pts[b]), by = Y(pts[b]);
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    for (let i = a + 1; i < b; i++) {
+      const px = X(pts[i]), py = Y(pts[i]);
+      let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      if (d > maxD) { maxD = d; idx = i; }
+    }
+    if (idx > -1 && maxD > tolM) { keep[idx] = true; stack.push([a, idx], [idx, b]); }
+  }
+  return pts.filter((p, i) => keep[i]);
+}
+function mapSvg(pts) {
+  const W = 640, H = 380, pad = 46;
+  const proj = (lat, lon, z) => {
+    const n = 256 * Math.pow(2, z), sn = Math.sin(lat * Math.PI / 180);
+    return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * n];
+  };
+  const lats = pts.map(p => p[0]), lons = pts.map(p => p[1]);
+  const minLat = Math.min(...lats), maxLat = Math.max(...lats), minLon = Math.min(...lons), maxLon = Math.max(...lons);
+  let z = 17;
+  for (; z > 2; z--) {
+    const a = proj(maxLat, minLon, z), b = proj(minLat, maxLon, z);
+    if (b[0] - a[0] <= W - 2 * pad && b[1] - a[1] <= H - 2 * pad) break;
+  }
+  const a = proj(maxLat, minLon, z), b = proj(minLat, maxLon, z);
+  const ox = (a[0] + b[0]) / 2 - W / 2, oy = (a[1] + b[1]) / 2 - H / 2;
+  const n = Math.pow(2, z);
+  let tiles = '';
+  for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++) {
+    for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) {
+      if (ty < 0 || ty >= n) continue;
+      const wx = ((tx % n) + n) % n;
+      tiles += `<image href="https://tile.openstreetmap.org/${z}/${wx}/${ty}.png" x="${(tx * 256 - ox).toFixed(1)}" y="${(ty * 256 - oy).toFixed(1)}" width="256" height="256"/>`;
+    }
+  }
+  const xy = p => { const q = proj(p[0], p[1], z); return [q[0] - ox, q[1] - oy]; };
+  const d = pts.map((p, i) => { const q = xy(p); return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ');
+  const s0 = xy(pts[0]), e0 = xy(pts[pts.length - 1]);
+  const marker = (q, color, label) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="13" fill="${color}" stroke="#fff" stroke-width="3"/><text x="${q[0].toFixed(1)}" y="${(q[1] + 5).toFixed(1)}" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">${label}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#dfe6ee"/>${tiles}<path d="${d}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/><path d="${d}" fill="none" stroke="#2563eb" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>${marker(s0, '#16a34a', 'A')}${marker(e0, '#dc2626', 'B')}<text x="${W - 6}" y="${H - 6}" font-family="Arial, sans-serif" font-size="10" fill="#334155" text-anchor="end">© OpenStreetMap contributors</text></svg>`;
+}
+function gmapsUrl(pts) {
+  const o = pts[0], dst = pts[pts.length - 1];
+  let u = 'https://www.google.com/maps/dir/?api=1&origin=' + o[0] + ',' + o[1] + '&destination=' + dst[0] + ',' + dst[1] + '&travelmode=two-wheeler';
+  const mid = pts.slice(1, -1);
+  if (mid.length) {
+    const k = Math.min(8, mid.length), wp = [];
+    for (let i = 1; i <= k; i++) wp.push(mid[Math.floor(i * mid.length / (k + 1))]);
+    u += '&waypoints=' + wp.map(p => p[0] + ',' + p[1]).join('%7C');
+  }
+  return u;
+}
+let curMapPts = null;
+function openGmaps(pts) { if (pts && pts.length >= 2) window.open(gmapsUrl(pts), '_blank'); }
+function viewTripMap(id) {
+  const t = state.trips.find(x => x.id === id);
+  if (!t || !t.route) return alert('No route was saved for this trip.');
+  curMapPts = decodePoly(t.route);
+  $('mapTitle').textContent = (t.from || '') + ' → ' + (t.to || '');
+  $('mapInfo').textContent = t.distance.toFixed(2) + ' km • ' + fmtDT(entryTime(t));
+  $('mapBox').innerHTML = mapSvg(curMapPts);
+  $('mapScreen').classList.add('show');
+}
+function closeMap() { $('mapScreen').classList.remove('show'); }
+
+/* ---- one small form used for every edit ---- */
+let formCfg = null;
+function fieldHtml(f) {
+  const id = 'ff_' + f.id, v = esc(f.value == null ? '' : f.value);
+  if (f.type === 'select') return `<label>${f.label}</label><select id="${id}">${f.options.map(o => `<option value="${o[0]}"${o[0] === f.value ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>`;
+  const t = f.type === 'number' ? 'text' : f.type, im = f.type === 'number' ? ' inputmode="decimal"' : '';
+  return `<label>${f.label}</label><input type="${t}" id="${id}"${im} value="${v}" />`;
+}
+function openForm(cfg) {
+  formCfg = cfg;
+  $('frmTitle').textContent = cfg.title;
+  $('frmErr').textContent = '';
+  $('frmDel').style.display = cfg.onDelete ? 'block' : 'none';
+  $('frmFields').innerHTML = cfg.fields.map(fieldHtml).join('');
+  $('formScreen').classList.add('show');
+}
+async function submitForm() {
+  if (!formCfg) return;
+  const vals = {};
+  formCfg.fields.forEach(f => { vals[f.id] = $('ff_' + f.id).value; });
+  const err = await formCfg.onSave(vals);
+  if (err) { $('frmErr').textContent = err; return; }
+  closeForm();
+}
+function closeForm() { $('formScreen').classList.remove('show'); formCfg = null; }
+function deleteForm() {
+  if (formCfg && formCfg.onDelete && confirm(formCfg.deleteMsg || 'Delete this entry?')) { formCfg.onDelete(); closeForm(); }
+}
+
+function editMeter() {
+  openForm({
+    title: 'Edit meter reading',
+    fields: [{ id: 'm', label: 'Current meter reading (km)', type: 'number', value: state.currentMeter.toFixed(2) }],
+    onSave: v => {
+      const m = parseFloat(v.m);
+      if (isNaN(m) || m < 0) return 'Enter a valid meter reading.';
+      state.currentMeter = +m.toFixed(2);
+      persistState(); renderAll();
+    }
+  });
+}
+
+function recalcFuel(f, ts, own, relief, rate, meter) {
+  const total = own + relief, liters = +(total / rate).toFixed(2);
+  Object.assign(f, {
+    ts, date: new Date(ts).toLocaleString(), own: +own.toFixed(2), relief: +relief.toFixed(2), total: +total.toFixed(2), rate: +rate.toFixed(2), meter: +meter.toFixed(2),
+    liters, effOwnCost: liters > 0 ? +(own / liters).toFixed(2) : 0, estRange: +(liters * mpl()).toFixed(2),
+    mode: own === 0 ? 'Relief-Only' : relief > 0 ? 'Split (Own+Relief)' : 'Own Paid'
+  });
+}
+function editFuel(id) {
+  const f = state.fuels.find(x => x.id === id);
+  if (!f) return;
+  openForm({
+    title: 'Edit fuel entry',
+    fields: [
+      { id: 'dt', label: 'Date & time', type: 'datetime-local', value: toLocalInput(entryTime(f)) },
+      { id: 'own', label: 'Own paid (PKR)', type: 'number', value: f.own },
+      { id: 'relief', label: 'Relief / company (PKR)', type: 'number', value: f.relief },
+      { id: 'rate', label: 'Fuel rate (PKR/L)', type: 'number', value: f.rate },
+      { id: 'meter', label: 'Odometer (km)', type: 'number', value: f.meter }
+    ],
+    onSave: v => {
+      const own = parseFloat(v.own) || 0, relief = parseFloat(v.relief) || 0, rate = parseFloat(v.rate), meter = parseFloat(v.meter);
+      if (!v.dt) return 'Choose the date.';
+      if (!(rate > 0)) return 'Enter a valid fuel rate.';
+      if (own + relief <= 0) return 'Enter an amount.';
+      recalcFuel(f, new Date(v.dt).getTime(), own, relief, rate, isNaN(meter) ? f.meter : meter);
+      persistState(); renderAll();
+    },
+    onDelete: () => { state.fuels = state.fuels.filter(x => x.id !== id); persistState(); renderAll(); },
+    deleteMsg: 'Delete this fuel entry?'
+  });
+}
+function editTrip(id) {
+  const t = state.trips.find(x => x.id === id);
+  if (!t) return;
+  openForm({
+    title: 'Edit trip',
+    fields: [
+      { id: 'dt', label: 'Date & time', type: 'datetime-local', value: toLocalInput(entryTime(t)) },
+      { id: 'from', label: 'From', type: 'text', value: t.from || '' },
+      { id: 'to', label: 'To', type: 'text', value: t.to || '' },
+      { id: 'dist', label: 'Distance (km). The meter reading is not changed.', type: 'number', value: t.distance }
+    ],
+    onSave: v => {
+      const d = parseFloat(v.dist);
+      if (!v.dt) return 'Choose the date.';
+      if (isNaN(d) || d < 0) return 'Enter a valid distance.';
+      const ts = new Date(v.dt).getTime();
+      Object.assign(t, { ts, date: new Date(ts).toLocaleString(), from: v.from.trim(), to: v.to.trim(), distance: +d.toFixed(2), fuelUsed: +(d / mpl()).toFixed(2), endMeter: +(t.startMeter + d).toFixed(2) });
+      persistState(); renderAll();
+    },
+    onDelete: () => { state.trips = state.trips.filter(x => x.id !== id); persistState(); renderAll(); },
+    deleteMsg: 'Delete this trip? The meter reading is not changed.'
+  });
+}
+
+/* ---- service records ---- */
+const SV_TYPES = { oil: 'Engine Oil', tune: 'Tuning / Service', filter: 'Filter', brake: 'Brake', tyref: 'Front Tyre', tyrer: 'Rear Tyre', other: 'Other' };
+const SV_MAIN = ['oil', 'tune', 'filter', 'brake', 'tyref', 'tyrer'];
+function svLast(type) {
+  let best = null;
+  (state.services || []).forEach(r => { if (r.type === type && (!best || r.ts > best.ts)) best = r; });
+  return best;
+}
+function setSvInterval(type, val) {
+  state.svInterval = state.svInterval || {};
+  state.svInterval[type] = Math.max(0, parseFloat(val) || 0);
+  persistState(); renderService();
+}
+function setSvDate(type, val) {
+  state.svDate = state.svDate || {};
+  if (val) state.svDate[type] = val; else delete state.svDate[type];
+  persistState(); renderService(); scheduleServiceReminders();
+}
+function svStatus(type) {
+  const last = svLast(type), iv = (state.svInterval || {})[type] || 0, date = (state.svDate || {})[type] || '';
+  const out = { last, iv, date, level: 0, parts: [] };
+  if (iv > 0) {
+    if (last) {
+      const used = state.currentMeter - last.km, r = used / iv;
+      out.level = Math.max(out.level, r >= 1 ? 3 : r >= 0.9 ? 2 : 1);
+      out.parts.push('next at ' + (last.km + iv).toFixed(0) + ' km (' + Math.max(0, iv - used).toFixed(0) + ' km left)');
+    } else out.parts.push('add a record to start the km reminder');
+  }
+  if (date && !(last && toDateInput(last.ts) >= date)) {
+    const days = Math.round((new Date(date + 'T00:00:00') - new Date(toDateInput(Date.now()) + 'T00:00:00')) / 86400000);
+    const ds = fmtDate(new Date(date + 'T12:00:00').getTime());
+    out.level = Math.max(out.level, days <= 0 ? 3 : days <= 7 ? 2 : 1);
+    out.parts.push(days <= 0 ? 'reminder date ' + ds + ' has come' : 'on ' + ds + ' (' + days + ' day' + (days === 1 ? '' : 's') + ' left)');
+  }
+  return out;
+}
+function notifyNow(id, title, body) {
+  try {
+    const ln = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
+    if (!ln) return;
+    ln.schedule({ notifications: [{ id, title, body, smallIcon: 'ic_tracking', schedule: { at: new Date(Date.now() + 1500).toISOString(), allowWhileIdle: true } }] });
+  } catch (e) {}
+}
+function checkServiceDue() {
+  state.svNotified = state.svNotified || {};
+  let changed = false;
+  SV_MAIN.forEach((type, idx) => {
+    const last = svLast(type), iv = (state.svInterval || {})[type] || 0, date = (state.svDate || {})[type] || '';
+    if (last && iv > 0 && state.currentMeter - last.km >= iv && state.svNotified[type + ':km'] !== last.id) {
+      state.svNotified[type + ':km'] = last.id; changed = true;
+      notifyNow(9200 + idx, SV_TYPES[type] + ' is due', 'You have ridden ' + (state.currentMeter - last.km).toFixed(0) + ' km since the last record. Time to get it done.');
+    }
+    if (date && toDateInput(Date.now()) >= date && !(last && toDateInput(last.ts) >= date) && state.svNotified[type + ':date'] !== date) {
+      state.svNotified[type + ':date'] = date; changed = true;
+      notifyNow(9300 + idx, SV_TYPES[type] + ' reminder', 'Your reminder date for ' + SV_TYPES[type].toLowerCase() + ' has come.');
+    }
+  });
+  if (changed) persistState();
+}
+async function scheduleServiceReminders() {
+  try {
+    const ln = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
+    if (!ln) return;
+    const st = await ln.checkPermissions();
+    if (st && st.display !== 'granted') { const r = await ln.requestPermissions(); if (!r || r.display !== 'granted') return; }
+    await ln.cancel({ notifications: SV_MAIN.map((t, i) => ({ id: 9100 + i })) });
+    const list = [];
+    SV_MAIN.forEach((type, idx) => {
+      const date = (state.svDate || {})[type], last = svLast(type);
+      if (!date || (last && toDateInput(last.ts) >= date)) return;
+      const at = new Date(date + 'T09:00:00');
+      if (at.getTime() <= Date.now()) return;
+      list.push({ id: 9100 + idx, title: SV_TYPES[type] + ' reminder', body: 'Today is the date you set for ' + SV_TYPES[type].toLowerCase() + '.', smallIcon: 'ic_tracking', schedule: { at: at.toISOString(), allowWhileIdle: true } });
+    });
+    if (list.length) await ln.schedule({ notifications: list });
+  } catch (e) {}
+}
+function addService(type) { serviceForm(null, type || 'oil'); }
+function editService(id) { const r = (state.services || []).find(x => x.id === id); if (r) serviceForm(r); }
+function serviceForm(rec, type) {
+  const r = rec || { type, ts: Date.now(), km: state.currentMeter, cost: '', note: '' };
+  openForm({
+    title: rec ? 'Edit service record' : 'Add service record',
+    fields: [
+      { id: 'type', label: 'What was done', type: 'select', value: r.type, options: Object.entries(SV_TYPES) },
+      { id: 'date', label: 'Date', type: 'date', value: toDateInput(r.ts) },
+      { id: 'km', label: 'Meter reading at that time (km)', type: 'number', value: r.km },
+      { id: 'cost', label: 'Cost in PKR (optional)', type: 'number', value: r.cost },
+      { id: 'note', label: 'Note (optional)', type: 'text', value: r.note || '' }
+    ],
+    onSave: v => {
+      const km = parseFloat(v.km);
+      if (isNaN(km) || km < 0) return 'Enter a valid meter reading.';
+      if (!v.date) return 'Choose the date.';
+      const cost = parseFloat(v.cost);
+      const data = { type: v.type, ts: new Date(v.date + 'T12:00:00').getTime(), km, cost: isNaN(cost) ? 0 : cost, note: v.note.trim() };
+      if (rec) Object.assign(rec, data); else state.services.unshift({ id: Date.now(), ...data });
+      persistState(); renderAll(); scheduleServiceReminders();
+    },
+    onDelete: rec ? () => { state.services = state.services.filter(x => x.id !== rec.id); persistState(); renderAll(); } : null,
+    deleteMsg: 'Delete this service record?'
+  });
+}
+function renderService() {
+  const cards = SV_MAIN.map(type => {
+    const st = svStatus(type), last = st.last;
+    let chip, lastTxt = 'Not recorded yet', since = '';
+    if (last) {
+      const km = Math.max(0, state.currentMeter - last.km), days = Math.max(0, Math.floor((Date.now() - last.ts) / 86400000));
+      lastTxt = fmtDate(last.ts) + ' • at ' + last.km.toFixed(0) + ' km';
+      since = km.toFixed(0) + ' km and ' + days + ' day' + (days === 1 ? '' : 's') + ' since then';
+    }
+    chip = st.level === 3 ? '<span class="sv-chip sv-over">Overdue</span>' : st.level === 2 ? '<span class="sv-chip sv-soon">Due soon</span>' : st.level === 1 ? '<span class="sv-chip sv-ok">OK</span>' : last ? '<span class="sv-chip sv-none">Done</span>' : '<span class="sv-chip sv-none">No record</span>';
+    return `<div class="sv-card"><div class="sv-head"><span>${SV_TYPES[type]}</span>${chip}</div><div class="sv-last">${lastTxt}</div><div class="sv-since">${since}</div><div class="row"><div><label>Remind after (km)</label><input type="text" inputmode="numeric" placeholder="e.g. 2000" value="${st.iv || ''}" onchange="setSvInterval('${type}', this.value)" style="margin-bottom:8px;" /></div><div><label>Remind on (date)</label><input type="date" value="${st.date}" onchange="setSvDate('${type}', this.value)" style="margin-bottom:8px;" /></div></div><div class="sv-since">${st.parts.length ? 'Reminder: ' + st.parts.join(' • ') : 'No reminder set'}</div><button class="btn btn-success btn-sm" onclick="addService('${type}')">Add record</button></div>`;
+  }).join('');
+  $('svCards').innerHTML = '<div class="log-meta" style="margin-bottom:10px;">For each item you can set after how many km and / or on which date the app should send you a notification. Adding a new record for an item starts its km count again.</div>' + cards;
+  const list = (state.services || []).slice().sort((a, b) => b.ts - a.ts);
+  $('svHistory').innerHTML = list.length ? list.map(r => `<div class="tx svc"><div class="tx-top"><span>${SV_TYPES[r.type] || esc(r.type)}</span><span>${r.km.toFixed(0)} km</span></div><div class="tx-sub">${fmtDate(r.ts)}${r.cost ? ' • ' + r.cost.toFixed(0) + ' PKR' : ''}${r.note ? ' • ' + esc(r.note) : ''}</div><div class="tx-act"><button onclick="editService(${r.id})">Edit</button></div></div>`).join('') : '<p class="log-meta">No service records yet.</p>';
+  checkServiceDue();
+}
+
+/* ---- all transactions ---- */
+let trFilter = 'all';
+function setTrFilter(f) { trFilter = f; renderTransactions(); }
+function txItems() {
+  const from = $('rpFrom').value ? new Date($('rpFrom').value + 'T00:00:00').getTime() : -Infinity;
+  const to = $('rpTo').value ? new Date($('rpTo').value + 'T23:59:59').getTime() : Infinity;
+  const out = [];
+  if (trFilter === 'all' || trFilter === 'fuel') state.fuels.forEach(f => out.push({ kind: 'fuel', t: entryTime(f), o: f }));
+  if (trFilter === 'all' || trFilter === 'trip') state.trips.forEach(x => out.push({ kind: 'trip', t: entryTime(x), o: x }));
+  if (trFilter === 'all' || trFilter === 'svc') (state.services || []).forEach(x => out.push({ kind: 'svc', t: x.ts, o: x }));
+  return out.filter(i => i.t >= from && i.t <= to).sort((a, b) => b.t - a.t);
+}
+function renderTransactions() {
+  [['trAll', 'all'], ['trFuel', 'fuel'], ['trTrip', 'trip'], ['trSvc', 'svc']].forEach(x => { $(x[0]).className = 'chip' + (trFilter === x[1] ? ' active' : ''); });
+  const items = txItems();
+  $('trCount').textContent = items.length + ' entries';
+  $('trList').innerHTML = items.length ? items.map(i => {
+    const o = i.o;
+    if (i.kind === 'fuel') return `<div class="tx"><div class="tx-top"><span>Fuel • ${fmtDT(i.t)}</span><span>${o.total.toFixed(0)} PKR</span></div><div class="tx-sub">${o.liters.toFixed(2)} L @ ${o.rate.toFixed(2)} • Own ${o.own.toFixed(0)} + Relief ${o.relief.toFixed(0)} • Meter ${o.meter.toFixed(2)} km • ${esc(o.slipId)}</div><div class="tx-act"><button onclick="shareSlip(${o.id})">Slip</button><button onclick="editFuel(${o.id})">Edit</button></div></div>`;
+    if (i.kind === 'trip') return `<div class="tx trip"><div class="tx-top"><span>${o.type === 'Start/End Trip' ? 'Trip' : 'Meter add'} • ${fmtDT(i.t)}</span><span>${o.distance.toFixed(2)} km</span></div><div class="tx-sub">${esc(o.from)} → ${esc(o.to)} • Meter ${o.startMeter} → ${o.endMeter} km</div><div class="tx-act">${o.route ? `<button onclick="viewTripMap(${o.id})">Map</button>` : ''}<button onclick="editTrip(${o.id})">Edit</button></div></div>`;
+    return `<div class="tx svc"><div class="tx-top"><span>${SV_TYPES[o.type] || esc(o.type)} • ${fmtDate(i.t)}</span><span>${o.km.toFixed(0)} km</span></div><div class="tx-sub">${o.cost ? o.cost.toFixed(0) + ' PKR' : 'Service'}${o.note ? ' • ' + esc(o.note) : ''}</div><div class="tx-act"><button onclick="editService(${o.id})">Edit</button></div></div>`;
+  }).join('') : '<p class="log-meta">Nothing here yet.</p>';
+}
+function shareTransactions() {
+  const items = txItems();
+  if (!items.length) return alert('There is nothing to share yet.');
+  const L = ['MOTOTRACK PRO - TRANSACTIONS', (state.ownerName ? state.ownerName + ' | ' : '') + (state.bikeNo || ''), '--------------------------------'];
+  items.forEach(i => {
+    const o = i.o;
+    if (i.kind === 'fuel') L.push(`${fmtDT(i.t)} | FUEL | ${o.liters.toFixed(2)} L | ${o.total.toFixed(0)} PKR (Own ${o.own.toFixed(0)}, Relief ${o.relief.toFixed(0)}) | Meter ${o.meter.toFixed(2)}`);
+    else if (i.kind === 'trip') L.push(`${fmtDT(i.t)} | TRIP | ${o.distance.toFixed(2)} km | ${o.from} -> ${o.to}`);
+    else L.push(`${fmtDate(i.t)} | SERVICE | ${SV_TYPES[o.type] || o.type} | ${o.km.toFixed(0)} km${o.cost ? ' | ' + o.cost.toFixed(0) + ' PKR' : ''}${o.note ? ' | ' + o.note : ''}`);
+  });
+  shareText('MotoTrack Transactions', L.join('\n'));
+}
+
+function exportCSV() {
+  let csv = 'RecordType,SlipID_or_Type,Date,Bike,MeterStart_or_Refill,MeterEnd,Distance_km,Rate_PKR,Own_PKR,Relief_PKR,Total_PKR,Liters,EffOwnCost_PKR_L\n';
+  state.fuels.forEach(f => {
+    csv += `FUEL,"${f.slipId}","${f.date}","${f.bikeNo}",${f.meter},,,${f.rate},${f.own},${f.relief},${f.total},${f.liters},${f.effOwnCost}\n`;
+  });
+  state.trips.forEach(t => {
+    csv += `TRIP,"${t.type}","${t.date}","${state.bikeNo}",${t.startMeter},${t.endMeter},${t.distance},,,,,${t.fuelUsed},\n`;
+  });
+  (state.services || []).forEach(x => {
+    csv += `SERVICE,"${SV_TYPES[x.type] || x.type}","${fmtDT(x.ts)}","${state.bikeNo}",${x.km},,,,${x.cost || 0},,${x.cost || 0},,\n`;
+  });
+  if (isNative()) {
+    shareFileNative(`${state.bikeNo || 'MotoTrack'}_MotoTrack_Statement.csv`, csv).catch(e => { if (!/cancel/i.test(String(e.message || e))) alert('Could not share the CSV: ' + (e.message || e)); });
+    return;
+  }
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${state.bikeNo || 'MotoTrack'}_MotoTrack_Statement.csv`;
+  a.click();
+}
+
+function renderTripState() {
+  if (state.activeTrip) {
+    $('tripStartPanel').style.display = 'none';
+    $('tripActivePanel').style.display = 'block';
+    $('liveTripDist').textContent = `${state.activeTrip.gpsKm.toFixed(2)} km`;
+    $('liveTripInfo').textContent = `Started at ${state.activeTrip.startMeter.toFixed(2)} km (${state.activeTrip.startLoc})` + (state.activeTrip.acc ? ` • GPS ±${state.activeTrip.acc} m` : '') + (bgWatcherId ? ' • background tracking on' : '');
+  } else {
+    $('tripStartPanel').style.display = 'block';
+    $('tripActivePanel').style.display = 'none';
+    $('tripStartMeter').value = state.currentMeter.toFixed(2);
+  }
+}
+
+function renderAll() {
+  $('hdName').textContent = state.ownerName || 'Set up your profile';
+  $('bikeHeader').textContent = state.bikeNo || 'No bike added';
+  $('hdVer').textContent = APP_VERSION;
+  renderAvatar();
+  $('headerMeterBadge').textContent = `${state.currentMeter.toFixed(2)} km`;
+  $('currentMeterDisplay').textContent = `${state.currentMeter.toFixed(2)} km`;
+  $('fuelMeterInput').value = state.currentMeter.toFixed(2);
+
+  const totalDist = state.trips.reduce((s, t) => s + t.distance, 0);
+  const totalLiters = state.fuels.reduce((s, f) => s + f.liters, 0);
+  const estBal = Math.max(0, totalLiters - totalDist / mpl());
+
+  $('fuelBalanceSub').textContent = `Fuel Est: ${estBal.toFixed(2)} L`;
+  const lt = state.trips[0];
+  $('lastTripDist').textContent = lt ? `${lt.distance.toFixed(2)} km` : '-';
+  $('lastTripSub').textContent = lt ? `${lt.from || ''} → ${lt.to || ''}` : 'No trip yet';
+
+  $('cfgBikeNo').value = state.bikeNo;
+  $('cfgSlipPrefix').value = state.slipPrefix;
+  $('cfgMileage').value = state.mileage || '';
+  $('cfgOwner').value = state.ownerName || '';
+  $('cfgRegDate').value = state.regDate || '';
+  $('cfgMobile').value = state.mobile || '';
+  $('cfgCnic').value = state.cnic || '';
+  renderReport();
+  $('remindToggle').checked = !!state.backupRemind;
+  $('aboutText').innerHTML = 'MotoTrack Pro<br>Version ' + APP_VERSION + '<br>Owner: ' + (state.ownerName || '-') + '<br>Bike: ' + (state.bikeNo || '-');
+  $('backupLockNote').textContent = state.bikeNo && state.mobile ? 'Locked with: bike number ' + state.bikeNo + ' and mobile number ending ' + normMobile(state.mobile).slice(-4) : 'Complete your profile first.';
+  $('backupNote').textContent = state.lastBackup ? 'Last backup code made: ' + new Date(state.lastBackup).toLocaleString() : 'No backup code made yet.';
+  $('backupBanner').style.display = (state.trips.length + state.fuels.length > 0 && (!state.lastBackup || Date.now() - state.lastBackup > 7 * 86400000)) ? 'block' : 'none';
+  $('cfgRate').value = state.defaultRate;
+  renderRate();
+  renderTransactions();
+  renderService();
+  renderTripState();
+  previewFuelCalc();
+}
+
+$('startLocInput').addEventListener('input', e => { e.target.dataset.manual = e.target.value ? '1' : ''; });
+$('endLocInput').addEventListener('input', e => { e.target.dataset.manual = e.target.value ? '1' : ''; });
+if (state.activeTrip) startGpsWatch();
+$('fuelRateInput').value = state.defaultRate;
+scheduleMidnight();
+$('fuelDateInput').value = nowLocalInput();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { maybeAutoRate(); renderRate(); } });
+maybeAutoRate();
+migrateData();
+renderAll();
+showLock();
+['lockPass1', 'lockPass2', 'lockRec'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitLock(); }));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (unlocked && auth && Date.now() - hiddenAt > 30000) lockNow();
+  else if (unlocked) checkBackupDue();
+});
+document.addEventListener('focusin', e => {
+  const t = e.target;
+  if (t.tagName === 'INPUT' && t.type !== 'checkbox' && t.value === '0') t.value = '';
+});
+document.addEventListener('focusout', e => {
+  if (e.target.id === 'reliefAmountInput' && e.target.value === '') { e.target.value = '0'; previewFuelCalc(); }
+});
+requestGps();
+</script>
+</body>
+</html>
