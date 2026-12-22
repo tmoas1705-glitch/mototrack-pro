@@ -256,6 +256,8 @@
     <div class="stat-box"><div class="stat-label">Last trip</div><div class="stat-val" id="lastTripDist">-</div><div class="stat-sub" id="lastTripSub">No trip yet</div></div>
   </div>
 
+  <div class="card"><div class="card-title"><span>Today’s riding</span><span class="log-meta" id="todayDate"></span></div><div class="stat-val" id="todayKm">0.00 km</div><div class="stat-sub" id="todayTrips">0 trips</div><button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="openDailyRideReport()">Daily ride report</button></div>
+
   <div class="card">
     <div class="card-title"><span>Trip</span><span id="gpsStatusBadge" class="gps-pill">GPS: Checking...</span></div>
     <div id="gpsHelpBanner" class="banner" style="display:none;">
@@ -337,6 +339,7 @@
 </div>
 
 <div id="tab-logs" class="section">
+  <div class="card"><div class="card-title"><span>Daily ride report</span></div><div class="log-meta">Saved trip distances by trip end date. Meter-only additions are shown separately.</div><div id="rideReport" style="margin-top:10px"></div><button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="shareRideReport()">Share ride report</button></div>
   <div class="card">
     <div class="card-title"><span>Fuel Report</span></div>
     <div class="seg">
@@ -345,8 +348,8 @@
       <button class="seg-btn" id="rpY" onclick="setReportMode('year')">Yearly</button>
     </div>
     <div class="row">
-      <div><label>From (optional)</label><input type="date" id="rpFrom" onchange="renderReport()" /></div>
-      <div><label>To (optional)</label><input type="date" id="rpTo" onchange="renderReport()" /></div>
+      <div><label>From (optional)</label><input type="date" id="rpFrom" onchange="renderReport(); renderRideStats(); renderTransactions()" /></div>
+      <div><label>To (optional)</label><input type="date" id="rpTo" onchange="renderReport(); renderRideStats(); renderTransactions()" /></div>
     </div>
     <div class="log-meta" id="rpSummary" style="margin-bottom:10px;"></div>
     <div id="rpTable" style="overflow-x:auto;"></div>
@@ -464,7 +467,7 @@ let gpsWatchId = null;
 let rateEdited = false;
 let lastGeoAt = 0, autoEndName = '';
 function rateTyped() { rateEdited = true; }
-const APP_VERSION = 'v15';
+const APP_VERSION = 'v16';
 const $ = id => document.getElementById(id);
 
 function loadState() {
@@ -1142,6 +1145,9 @@ function buildStatementText() {
     L.push(f.slipId + ' | ' + f.date);
     L.push('  ' + f.liters.toFixed(2) + ' L @ ' + f.rate.toFixed(2) + ' = ' + f.total.toFixed(0) + ' PKR (Own ' + f.own.toFixed(0) + ', Relief ' + f.relief.toFixed(0) + ') | Meter ' + f.meter.toFixed(2));
   });
+  L.push('');
+  L.push('TYRE RECORDS');
+  (state.services || []).filter(r => r.type === 'tyre').forEach(r => L.push(fmtDate(r.ts) + ' | ' + r.km + ' km | Serial: ' + (r.serial || '-') + ' | ' + (r.note || '')));
   L.push('');
   L.push('TRIPS / METER (' + state.trips.length + ')');
   state.trips.slice().reverse().forEach(t => {
@@ -1960,6 +1966,7 @@ function serviceForm(rec, type) {
       { id: 'type', label: 'What was done', type: 'select', value: r.type, options: Object.entries(SV_TYPES) },
       { id: 'date', label: 'Date', type: 'date', value: toDateInput(r.ts) },
       { id: 'km', label: 'Meter reading at that time (km)', type: 'number', value: r.km },
+      { id: 'serial', label: 'Tyre serial number (for tyre records)', type: 'text', value: r.serial || '' },
       { id: 'cost', label: 'Cost in PKR (optional)', type: 'number', value: r.cost },
       { id: 'note', label: 'Note (optional)', type: 'text', value: r.note || '' }
     ],
@@ -1968,7 +1975,7 @@ function serviceForm(rec, type) {
       if (isNaN(km) || km < 0) return 'Enter a valid meter reading.';
       if (!v.date) return 'Choose the date.';
       const cost = parseFloat(v.cost);
-      const data = { type: v.type, ts: new Date(v.date + 'T12:00:00').getTime(), km, cost: isNaN(cost) ? 0 : cost, note: v.note.trim() };
+      const data = { type: v.type, ts: new Date(v.date + 'T12:00:00').getTime(), km, serial: v.type === 'tyre' ? v.serial.trim() : '', cost: isNaN(cost) ? 0 : cost, note: v.note.trim() };
       if (rec) Object.assign(rec, data); else state.services.unshift({ id: Date.now(), ...data });
       persistState(); renderAll();
     },
@@ -1994,7 +2001,7 @@ function renderService() {
   }).join('');
   $('svCards').innerHTML = cards;
   const list = (state.services || []).slice().sort((a, b) => b.ts - a.ts);
-  $('svHistory').innerHTML = list.length ? list.map(r => `<div class="tx svc"><div class="tx-top"><span>${SV_TYPES[r.type] || esc(r.type)}</span><span>${r.km.toFixed(0)} km</span></div><div class="tx-sub">${fmtDate(r.ts)}${r.cost ? ' • ' + r.cost.toFixed(0) + ' PKR' : ''}${r.note ? ' • ' + esc(r.note) : ''}</div><div class="tx-act"><button onclick="editService(${r.id})">Edit</button></div></div>`).join('') : '<p class="log-meta">No service records yet.</p>';
+  $('svHistory').innerHTML = list.length ? list.map(r => `<div class="tx svc"><div class="tx-top"><span>${SV_TYPES[r.type] || esc(r.type)}</span><span>${r.km.toFixed(0)} km</span></div><div class="tx-sub">${fmtDate(r.ts)}${r.type === 'tyre' && r.serial ? ' • Serial: ' + esc(r.serial) : ''}${r.cost ? ' • ' + r.cost.toFixed(0) + ' PKR' : ''}${r.note ? ' • ' + esc(r.note) : ''}</div><div class="tx-act"><button onclick="editService(${r.id})">Edit</button></div></div>`).join('') : '<p class="log-meta">No service records yet.</p>';
 }
 
 /* ---- all transactions ---- */
@@ -2012,12 +2019,12 @@ function txItems() {
 function renderTransactions() {
   [['trAll', 'all'], ['trFuel', 'fuel'], ['trTrip', 'trip'], ['trSvc', 'svc']].forEach(x => { $(x[0]).className = 'chip' + (trFilter === x[1] ? ' active' : ''); });
   const items = txItems();
-  $('trCount').textContent = items.length + ' entries';
+  $('trCount').textContent = items.length + ' entries • ' + items.filter(i => i.kind === 'trip' && i.o.type === 'Start/End Trip').length + ' trips';
   $('trList').innerHTML = items.length ? items.map(i => {
     const o = i.o;
     if (i.kind === 'fuel') return `<div class="tx"><div class="tx-top"><span>Fuel • ${fmtDT(i.t)}</span><span>${o.total.toFixed(0)} PKR</span></div><div class="tx-sub">${o.liters.toFixed(2)} L @ ${o.rate.toFixed(2)} • Own ${o.own.toFixed(0)} + Relief ${o.relief.toFixed(0)} • Meter ${o.meter.toFixed(2)} km • ${esc(o.slipId)}</div><div class="tx-act"><button onclick="shareSlip(${o.id})">Slip</button><button onclick="editFuel(${o.id})">Edit</button></div></div>`;
     if (i.kind === 'trip') return `<div class="tx trip"><div class="tx-top"><span>${o.type === 'Start/End Trip' ? 'Trip' : 'Meter add'} • ${fmtDT(i.t)}</span><span>${o.distance.toFixed(2)} km</span></div><div class="tx-sub">${esc(o.from)} → ${esc(o.to)} • Meter ${o.startMeter} → ${o.endMeter} km</div><div class="tx-act">${o.route ? `<button onclick="viewTripMap(${o.id})">Map</button>` : ''}<button onclick="editTrip(${o.id})">Edit</button></div></div>`;
-    return `<div class="tx svc"><div class="tx-top"><span>${SV_TYPES[o.type] || esc(o.type)} • ${fmtDate(i.t)}</span><span>${o.km.toFixed(0)} km</span></div><div class="tx-sub">${o.cost ? o.cost.toFixed(0) + ' PKR' : 'Service'}${o.note ? ' • ' + esc(o.note) : ''}</div><div class="tx-act"><button onclick="editService(${o.id})">Edit</button></div></div>`;
+    return `<div class="tx svc"><div class="tx-top"><span>${SV_TYPES[o.type] || esc(o.type)} • ${fmtDate(i.t)}</span><span>${o.km.toFixed(0)} km</span></div><div class="tx-sub">${o.cost ? o.cost.toFixed(0) + ' PKR' : 'Service'}${o.type === 'tyre' && o.serial ? ' • Serial: ' + esc(o.serial) : ''}${o.note ? ' • ' + esc(o.note) : ''}</div><div class="tx-act"><button onclick="editService(${o.id})">Edit</button></div></div>`;
   }).join('') : '<p class="log-meta">Nothing here yet.</p>';
 }
 function shareTransactions() {
@@ -2028,7 +2035,7 @@ function shareTransactions() {
     const o = i.o;
     if (i.kind === 'fuel') L.push(`${fmtDT(i.t)} | FUEL | ${o.liters.toFixed(2)} L | ${o.total.toFixed(0)} PKR (Own ${o.own.toFixed(0)}, Relief ${o.relief.toFixed(0)}) | Meter ${o.meter.toFixed(2)}`);
     else if (i.kind === 'trip') L.push(`${fmtDT(i.t)} | TRIP | ${o.distance.toFixed(2)} km | ${o.from} -> ${o.to}`);
-    else L.push(`${fmtDate(i.t)} | SERVICE | ${SV_TYPES[o.type] || o.type} | ${o.km.toFixed(0)} km${o.cost ? ' | ' + o.cost.toFixed(0) + ' PKR' : ''}${o.note ? ' | ' + o.note : ''}`);
+    else L.push(`${fmtDate(i.t)} | SERVICE | ${SV_TYPES[o.type] || o.type} | ${o.km.toFixed(0)} km${o.type === 'tyre' && o.serial ? ' | Serial: ' + o.serial : ''}${o.cost ? ' | ' + o.cost.toFixed(0) + ' PKR' : ''}${o.note ? ' | ' + o.note : ''}`);
   });
   shareText('MotoTrack Transactions', L.join('\n'));
 }
@@ -2068,6 +2075,39 @@ function renderTripState() {
   }
 }
 
+// Ride statistics: saved GPS/manual trip records only; meter adjustments are separate.
+function rideDays() {
+  const days = {};
+  (state.trips || []).forEach(t => {
+    const ts = entryTime(t); if (!Number.isFinite(ts)) return;
+    const key = periodKey(ts, 'day');
+    const r = days[key] || (days[key] = {key, trips:0, km:0, meterKm:0});
+    const km = Number(t.distance) || 0;
+    if (t.type === 'Start/End Trip') { r.trips++; r.km += km; }
+    else r.meterKm += km;
+  });
+  return Object.values(days).sort((a,b) => b.key.localeCompare(a.key));
+}
+function filteredRideDays() {
+  const from = $('rpFrom').value, to = $('rpTo').value;
+  return rideDays().filter(r => (!from || r.key >= from) && (!to || r.key <= to));
+}
+function renderRideStats() {
+  const today = periodKey(Date.now(), 'day'), r = rideDays().find(x => x.key === today);
+  $('todayDate').textContent = periodLabel(today, 'day');
+  $('todayKm').textContent = (r ? r.km : 0).toFixed(2) + ' km';
+  $('todayTrips').textContent = (r ? r.trips : 0) + ' saved trip(s)' + (r && r.meterKm ? ' • Meter additions: ' + r.meterKm.toFixed(2) + ' km' : '');
+  const rows = filteredRideDays();
+  $('rideReport').innerHTML = rows.length ? '<table class="rp-table"><thead><tr><th>Date</th><th>Trips</th><th>Ride km</th><th>Meter add km</th></tr></thead><tbody>' + rows.map(r => `<tr><td>${periodLabel(r.key,'day')}</td><td>${r.trips}</td><td>${r.km.toFixed(2)}</td><td>${r.meterKm.toFixed(2)}</td></tr>`).join('') + `<tr class="tot"><td>Total</td><td>${rows.reduce((a,r)=>a+r.trips,0)}</td><td>${rows.reduce((a,r)=>a+r.km,0).toFixed(2)}</td><td>${rows.reduce((a,r)=>a+r.meterKm,0).toFixed(2)}</td></tr></tbody></table>` : '<p class="log-meta">No rides in this period.</p>';
+}
+function openDailyRideReport() { switchTab('logs', document.querySelectorAll('.tab-btn')[3]); renderRideStats(); }
+function shareRideReport() {
+  const rows = filteredRideDays(); if (!rows.length) return alert('No rides in this period.');
+  const lines = ['MOTOTRACK PRO - DAILY RIDE REPORT', 'Date | Trips | Ride km | Meter add km'];
+  rows.forEach(r => lines.push(`${r.key} | ${r.trips} | ${r.km.toFixed(2)} | ${r.meterKm.toFixed(2)}`));
+  lines.push(`Total | ${rows.reduce((a,r)=>a+r.trips,0)} | ${rows.reduce((a,r)=>a+r.km,0).toFixed(2)} | ${rows.reduce((a,r)=>a+r.meterKm,0).toFixed(2)}`);
+  shareText('Daily ride report', lines.join('\n'));
+}
 function renderAll() {
   $('hdName').textContent = state.ownerName || 'Set up your profile';
   $('bikeHeader').textContent = state.bikeNo || 'No bike added';
@@ -2094,6 +2134,7 @@ function renderAll() {
   $('cfgMobile').value = state.mobile || '';
   $('cfgCnic').value = state.cnic || '';
   renderReport();
+  renderRideStats();
   $('remindToggle').checked = !!state.backupRemind;
   $('aboutText').innerHTML = 'MotoTrack Pro<br>Version ' + APP_VERSION + '<br>Owner: ' + (state.ownerName || '-') + '<br>Bike: ' + (state.bikeNo || '-');
   $('backupNote').textContent = state.lastBackup ? 'Last backup code made: ' + new Date(state.lastBackup).toLocaleString() : 'No backup code made yet.';
@@ -2191,5 +2232,41 @@ document.addEventListener('click',e=>{let el=e.target;if(el && el.matches && el.
 document.addEventListener('keydown',e=>{if(e.key==='Escape')qdClose();});
 </script>
 
+<div id="exitScreen" class="overlay" style="z-index:11000;"><div class="lock-box"><h2>Close application?</h2><p id="exitText">Are you sure you want to close MotoTrack Pro?</p><button class="btn btn-danger" onclick="confirmExit()">Yes, close</button><button class="btn btn-outline" style="margin-top:8px" onclick="cancelExit()">No, stay</button></div></div>
+<script>
+function cancelExit(){ $('exitScreen').classList.remove('show'); }
+function askExit(){
+  $('exitText').textContent = state.activeTrip ? 'A trip is still active. Close the app? Your trip will remain saved as active; background tracking depends on your phone.' : 'Are you sure you want to close MotoTrack Pro?';
+  $('exitScreen').classList.add('show');
+}
+async function confirmExit(){
+  cancelExit(); persistState();
+  if (isNative()) {
+    try { const app = plugin('App'); if (app && app.exitApp) { await app.exitApp(); return; } } catch(e) {}
+  }
+  // Browsers may refuse to close tabs; Android back integration requires the Capacitor App plugin.
+  try { window.close(); } catch(e) {}
+}
+function handleAppBack(){
+  if ($('exitScreen').classList.contains('show')) return cancelExit();
+  if ($('quickDate').style.display === 'flex') return qdClose();
+  if ($('formScreen').classList.contains('show')) return closeForm();
+  if ($('mapScreen').classList.contains('show')) return closeMap();
+  if ($('driveMode').style.display === 'block') return hideDrivingMode();
+  if ($('tripSummary').classList.contains('show')) return closeSummary();
+  if ($('restoreScreen').classList.contains('show')) return hideRestore();
+  if ($('backupPrompt').classList.contains('show')) return backupPromptLater();
+  if ($('setPage').style.display === 'block') return closeSetting();
+  askExit();
+}
+if (isNative()) {
+  try { const app = plugin('App'); if (app && app.addListener) Promise.resolve(app.addListener('backButton', handleAppBack)).catch(()=>{}); } catch(e) {}
+} else {
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') handleAppBack(); });
+}
+// Refresh the local-day summary at midnight and when returning to the app.
+setInterval(renderRideStats, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderRideStats(); });
+</script>
 </body>
 </html>
