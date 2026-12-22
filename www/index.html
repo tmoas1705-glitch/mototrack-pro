@@ -122,7 +122,21 @@
   .card-title, .tab-btn, .btn, .stat-label, label { text-transform: capitalize; }
   .header-actions { display:flex; align-items:center; gap:7px; }
   .exit-top-btn { border:1px solid #475569; background:#1e293b; color:#f8fafc; border-radius:9px; padding:7px 10px; font-size:12px; font-weight:800; cursor:pointer; }
-  .ride-route { font-size:11px; line-height:1.45; color:var(--muted); min-width:115px; }
+  .ride-route { font-size:11px; line-height:1.45; color:var(--muted); min-width:0; overflow-wrap:anywhere; white-space:normal; }
+  .trip-list-screen { position:fixed; inset:0; z-index:9600; display:none; flex-direction:column; background:var(--bg); padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px)); overflow:hidden; }
+  .trip-list-screen.show { display:flex; }
+  .trip-list-head { display:flex; align-items:center; gap:10px; padding:4px 2px 12px; border-bottom:1px solid var(--border); flex:none; }
+  .trip-list-head h2 { font-size:18px; flex:1; }
+  .trip-list-scroll { overflow-y:auto; overflow-x:hidden; padding-top:12px; min-height:0; }
+  .trip-history-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; min-width:0; }
+  .trip-history-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .trip-history-km { color:var(--primary); font-size:17px; font-weight:800; white-space:nowrap; }
+  .trip-history-route { display:grid; grid-template-columns:1fr; gap:7px; margin:10px 0; min-width:0; }
+  .trip-history-place { min-width:0; overflow-wrap:anywhere; word-break:break-word; background:var(--card-2); border-radius:8px; padding:8px 10px; font-size:12px; line-height:1.4; }
+  .trip-history-place b { display:block; color:var(--muted); font-size:10px; text-transform:uppercase; margin-bottom:2px; }
+  .tx-top > span { min-width:0; overflow-wrap:anywhere; }
+  .tx-top > span:last-child { white-space:nowrap; }
+  @media (max-width:380px) { body { padding-left:10px; padding-right:10px; } .tabs { gap:3px; } .tab-btn { font-size:10.5px; padding:9px 2px; } }
   .ride-route div { margin:2px 0; }
   .ride-route b { color:var(--text); }
   .rp-table th, .rp-table td { vertical-align:top; }
@@ -367,6 +381,7 @@
   </div>
   <div class="card">
     <div class="card-title"><span>All Transactions</span><span class="log-meta" id="trCount"></span></div>
+    <button class="btn btn-primary btn-sm" style="margin:0 0 12px;" onclick="openTripHistory()">View Trip History</button>
     <div class="chips">
       <button class="chip" id="trAll" onclick="setTrFilter('all')">All</button>
       <button class="chip" id="trFuel" onclick="setTrFilter('fuel')">Fuel</button>
@@ -477,7 +492,7 @@ let gpsWatchId = null;
 let rateEdited = false;
 let lastGeoAt = 0, autoEndName = '';
 function rateTyped() { rateEdited = true; }
-const APP_VERSION = 'v17';
+const APP_VERSION = 'v18';
 const $ = id => document.getElementById(id);
 
 function loadState() {
@@ -2023,6 +2038,20 @@ function renderService() {
   $('svHistory').innerHTML = list.length ? list.map(r => `<div class="tx svc"><div class="tx-top"><span>${SV_TYPES[r.type] || esc(r.type)}</span><span>${r.km.toFixed(0)} km</span></div><div class="tx-sub">${fmtDate(r.ts)}${r.type === 'tyre' && r.serial ? ' • Serial: ' + esc(r.serial) : ''}${r.cost ? ' • ' + r.cost.toFixed(0) + ' PKR' : ''}${r.note ? ' • ' + esc(r.note) : ''}</div><div class="tx-act"><button onclick="editService(${r.id})">Edit</button></div></div>`).join('') : '<p class="log-meta">No service records yet.</p>';
 }
 
+/* ---- dedicated, phone-friendly trip history ---- */
+function openTripHistory() { renderTripHistory(); $('tripHistoryScreen').classList.add('show'); }
+function closeTripHistory() { $('tripHistoryScreen').classList.remove('show'); }
+function renderTripHistory() {
+  const trips = (state.trips || []).filter(t => t.type === 'Start/End Trip').slice().sort((a,b) => entryTime(b)-entryTime(a));
+  $('tripHistoryCount').textContent = trips.length + (trips.length === 1 ? ' Trip' : ' Trips');
+  $('tripHistoryList').innerHTML = trips.length ? trips.map(t => `<div class="trip-history-card">
+    <div class="trip-history-top"><div><b>${fmtDT(entryTime(t))}</b><div class="log-meta" style="margin-top:3px;">Trip #${t.id}</div></div><div class="trip-history-km">${Number(t.distance||0).toFixed(2)} km</div></div>
+    <div class="trip-history-route"><div class="trip-history-place"><b>From</b>${esc(t.from || 'Location not recorded')}</div><div class="trip-history-place"><b>To</b>${esc(t.to || 'Location not recorded')}</div></div>
+    <div class="log-meta">Meter: ${Number(t.startMeter||0).toFixed(2)} → ${Number(t.endMeter||0).toFixed(2)} km</div>
+    <div class="tx-act">${t.route ? `<button onclick="viewTripMap(${t.id})">View Map</button>` : ''}<button onclick="editTrip(${t.id})">Edit</button></div>
+  </div>`).join('') : '<div class="card"><p class="log-meta">No saved trips yet. Your completed trips will appear here.</p></div>';
+}
+
 /* ---- all transactions ---- */
 let trFilter = 'all';
 function setTrFilter(f) { trFilter = f; renderTransactions(); }
@@ -2164,6 +2193,7 @@ function renderAll() {
   $('cfgCnic').value = state.cnic || '';
   renderReport();
   renderRideStats();
+  if ($('tripHistoryScreen') && $('tripHistoryScreen').classList.contains('show')) renderTripHistory();
   $('remindToggle').checked = !!state.backupRemind;
   $('aboutText').innerHTML = 'MotoTrack Pro<br>Version ' + APP_VERSION + '<br>Owner: ' + (state.ownerName || '-') + '<br>Bike: ' + (state.bikeNo || '-');
   $('backupNote').textContent = state.lastBackup ? 'Last backup code made: ' + new Date(state.lastBackup).toLocaleString() : 'No backup code made yet.';
@@ -2261,23 +2291,32 @@ document.addEventListener('click',e=>{let el=e.target;if(el && el.matches && el.
 document.addEventListener('keydown',e=>{if(e.key==='Escape')qdClose();});
 </script>
 
+<div id="tripHistoryScreen" class="trip-list-screen" aria-label="Trip history">
+  <div class="trip-list-head"><button class="btn btn-outline btn-sm" style="width:auto;" onclick="closeTripHistory()">‹ Back</button><h2>Trip History</h2><span class="badge" id="tripHistoryCount">0 Trips</span></div>
+  <div class="trip-list-scroll" id="tripHistoryList"></div>
+</div>
 <div id="exitScreen" class="overlay" style="z-index:11000;"><div class="lock-box"><h2>Close application?</h2><p id="exitText">Are you sure you want to close MotoTrack Pro?</p><button class="btn btn-danger" onclick="confirmExit()">Yes, close</button><button class="btn btn-outline" style="margin-top:8px" onclick="cancelExit()">No, stay</button></div></div>
 <script>
 function cancelExit(){ $('exitScreen').classList.remove('show'); }
 function askExit(){
-  $('exitText').textContent = state.activeTrip ? 'A trip is still active. Close the app? Your trip will remain saved as active; background tracking depends on your phone.' : 'Are you sure you want to close MotoTrack Pro?';
+  $('exitText').textContent = state.activeTrip ? 'A trip is still active. Close the app? Your trip will remain saved as active; tracking may pause depending on Android settings.' : 'Are you sure you want to close MotoTrack Pro?';
   $('exitScreen').classList.add('show');
 }
 async function confirmExit(){
-  cancelExit(); persistState();
-  if (isNative()) {
-    try { const app = plugin('App'); if (app && app.exitApp) { await app.exitApp(); return; } } catch(e) {}
+  persistState();
+  if (!isNative()) { cancelExit(); alert('To close the installed app, use Android app controls. This preview cannot close its own browser tab.'); return; }
+  try {
+    const app = (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App) ? Capacitor.Plugins.App : plugin('App');
+    if (!app || typeof app.exitApp !== 'function') throw new Error('Capacitor App plugin is missing. Install @capacitor/app and sync the Android project.');
+    await app.exitApp();
+  } catch(e) {
+    $('exitText').textContent = 'The app could not close. Android build needs the Capacitor App plugin (@capacitor/app). Details: ' + String(e && e.message || e);
+    $('exitScreen').classList.add('show');
   }
-  // Browsers may refuse to close tabs; Android back integration requires the Capacitor App plugin.
-  try { window.close(); } catch(e) {}
 }
 function handleAppBack(){
   if ($('exitScreen').classList.contains('show')) return cancelExit();
+  if ($('tripHistoryScreen').classList.contains('show')) return closeTripHistory();
   if ($('quickDate').style.display === 'flex') return qdClose();
   if ($('formScreen').classList.contains('show')) return closeForm();
   if ($('mapScreen').classList.contains('show')) return closeMap();
@@ -2286,13 +2325,27 @@ function handleAppBack(){
   if ($('restoreScreen').classList.contains('show')) return hideRestore();
   if ($('backupPrompt').classList.contains('show')) return backupPromptLater();
   if ($('setPage').style.display === 'block') return closeSetting();
-  // Keep the app open on Android Back; use the visible Exit button for confirmation.
+  askExit();
 }
-if (isNative()) {
-  try { const app = plugin('App'); if (app && app.addListener) Promise.resolve(app.addListener('backButton', handleAppBack)).catch(()=>{}); } catch(e) {}
-} else {
-  document.addEventListener('keydown', e => { if(e.key === 'Escape') handleAppBack(); });
+let appBackListenerReady = false;
+function installBackHandling(){
+  if (appBackListenerReady) return;
+  appBackListenerReady = true;
+  // Capacitor App plugin receives Android hardware and Android gesture-navigation back events.
+  try {
+    const app = (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App) ? Capacitor.Plugins.App : plugin('App');
+    if (app && typeof app.addListener === 'function') Promise.resolve(app.addListener('backButton', () => handleAppBack())).catch(e => console.warn('Native back listener failed:', e));
+  } catch(e) { console.warn('Native back listener unavailable:', e); }
+  // Browser/WebView history fallback: keep a guard entry so Back/swipe-back asks first.
+  try { history.pushState({ motoTrackGuard:true }, '', location.href); } catch(e) {}
+  window.addEventListener('popstate', () => {
+    handleAppBack();
+    try { history.pushState({ motoTrackGuard:true }, '', location.href); } catch(e) {}
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Backspace' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); handleAppBack(); } });
 }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installBackHandling, { once:true });
+else installBackHandling();
 // Refresh the local-day summary at midnight and when returning to the app.
 setInterval(renderRideStats, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderRideStats(); });
