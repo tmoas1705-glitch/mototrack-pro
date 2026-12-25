@@ -162,6 +162,133 @@
   .ride-route b { color:var(--text); }
   .rp-table th, .rp-table td { vertical-align:top; }
   .tyre-position-note { color:var(--muted); font-size:11px; margin-top:4px; }
+
+  /* MotoTrack Pro — Premium UI refresh (presentation only) */
+  :root {
+    --bg:#080f1d; --card:#111d30; --card-2:#17263d; --border:#263b58;
+    --text:#edf5ff; --muted:#91a4bd; --primary:#45c5f5; --success:#36d399;
+    --warning:#fbbf24; --danger:#fb7185; --radius:18px; color-scheme:dark;
+  }
+  html { background:#080f1d; }
+  body {
+    max-width:620px; padding:16px 15px calc(92px + env(safe-area-inset-bottom,0px));
+    background:radial-gradient(ellipse at 50% -12%,rgba(37,99,155,.25),transparent 42%),#080f1d;
+    color:var(--text); letter-spacing:.05px;
+  }
+  header {
+    background:linear-gradient(145deg,rgba(23,43,68,.98),rgba(12,23,40,.98));
+    border:1px solid #2a4565; border-radius:22px; padding:17px;
+    box-shadow:0 12px 30px rgba(0,0,0,.24); margin-bottom:16px;
+  }
+  .brand h1 {font-size:20px;letter-spacing:-.45px}
+  .brand p {color:#7dd3fc;font-size:11px;letter-spacing:.35px}
+  .logo svg {filter:drop-shadow(0 4px 8px rgba(56,189,248,.22))}
+  .hd-user {border-top-color:rgba(148,181,215,.16);gap:12px}
+  .avatar {box-shadow:0 0 0 3px rgba(69,197,245,.13)}
+  .tabs {
+    position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+    padding:7px;margin:0 0 16px;border:1px solid rgba(64,93,127,.7);
+    border-radius:17px;background:rgba(10,20,35,.94);
+    box-shadow:0 8px 22px rgba(0,0,0,.28);backdrop-filter:blur(14px);
+  }
+  .tab-btn {
+    min-height:43px;padding:9px 4px;border:1px solid transparent;border-radius:12px;
+    background:transparent;color:#9db0c8;font-size:12px;font-weight:800;
+    transition:background .18s ease,border-color .18s ease,transform .18s ease;
+  }
+  .tab-btn.active {
+    color:#041522;background:linear-gradient(135deg,#67d5fa,#27a9e5);
+    border-color:#8be0ff;box-shadow:0 5px 15px rgba(39,169,229,.23);
+  }
+  .section.active {animation:mtFadeIn .2s ease both}
+  @keyframes mtFadeIn {from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  .card,.sv-card {
+    background:linear-gradient(150deg,rgba(20,36,58,.98),rgba(14,27,45,.98));
+    border:1px solid rgba(65,91,123,.58);border-radius:19px;padding:16px;
+    margin-bottom:14px;box-shadow:0 8px 22px rgba(0,0,0,.14);
+  }
+  .card-title {color:#b7c9df;font-size:12px;letter-spacing:.85px;margin-bottom:13px}
+  .stats-grid {gap:10px;margin-bottom:14px}
+  .stat-box {
+    min-height:94px;padding:14px;border-radius:16px;
+    background:linear-gradient(145deg,#1b304b,#14243a);
+    border:1px solid #304967;box-shadow:inset 0 1px rgba(255,255,255,.035);
+  }
+  .stat-label {font-size:10px;letter-spacing:.75px;text-transform:uppercase;color:#9db2ca}
+  .stat-val {font-size:23px;letter-spacing:-.55px;color:#f4f9ff}
+  .stat-sub {font-size:11px;color:#6fd3fa;font-weight:700}
+  .live-box {
+    background:radial-gradient(circle at 50% 0%,rgba(56,189,248,.17),transparent 65%),#14263e;
+    border:1px solid #315274;border-radius:19px;padding:19px;
+  }
+  .live-val {font-size:42px;letter-spacing:-1.3px;color:#f5fbff}
+  label {font-size:11px;font-weight:750;letter-spacing:.25px;color:#a9bdd4;margin:0 0 7px}
+  input,select,textarea {
+    width:100%;min-height:46px;background:#0b1728;color:#f2f7ff;
+    border:1px solid #2d4563;border-radius:12px;padding:12px 13px;
+    font-size:15px;margin-bottom:13px;outline:none;
+    transition:border-color .16s ease,box-shadow .16s ease;
+  }
+  input:focus,select:focus,textarea:focus {
+    border-color:#45c5f5;box-shadow:0 0 0 3px rgba(69,197,245,.13);
+  }
+  input::placeholder,textarea::placeholder {color:#667d98}
+  .row {gap:11px}
+  .btn {
+    min-height:45px;border-radius:13px;padding:12px 15px;font-size:13px;
+    font-weight:800;letter-spacing:.15px;transition:filter .15s ease,transform .15s ease;
+  }
+  .btn:active,.tab-btn:active {transform:scale(.985)}
+  .btn-primary {background:linear-gradient(135deg,#62d4fa,#26a9e5);color:#052033;box-shadow:0 5px 14px rgba(38,169,229,.18)}
+  .btn-success {background:linear-gradient(135deg,#4adea8,#19b981);color:#032719}
+  .btn-warning {background:linear-gradient(135deg,#ffd166,#f59e0b);color:#3a2100}
+  .btn-danger {background:linear-gradient(135deg,#fb8797,#ef536d);color:#fff}
+  .btn-outline {background:#14263d;color:#dcecff;border:1px solid #35516f}
+  .btn-sm {min-height:36px;border-radius:10px}
+  .settings-icon-btn {width:42px;height:42px;border-radius:13px;background:rgba(69,197,245,.13);border-color:#315778}
+  .settings-icon-btn svg {width:22px;height:22px}
+  .set-item {
+    background:linear-gradient(145deg,#172a43,#122239);border:1px solid #304967;
+    border-radius:16px;padding:14px;margin-bottom:10px;transition:border-color .15s ease;
+  }
+  .set-item:active {border-color:#45c5f5}
+  .set-ic {border-radius:13px;background:rgba(69,197,245,.13)}
+  .set-ic svg {stroke:#69d5fa}
+  .tx,.ride-day-card {
+    background:linear-gradient(145deg,#192d47,#122239);border:1px solid #304967;
+    border-radius:14px;padding:13px;box-shadow:0 5px 14px rgba(0,0,0,.12);
+  }
+  .tx {border-left:3px solid var(--primary)}
+  .chip,.seg-btn {background:#172a43;border:1px solid #304967;color:#b7c9df;border-radius:11px}
+  .chip.active,.seg-btn.active {background:#45c5f5;color:#052033;border-color:#45c5f5}
+  .banner {border-radius:13px;padding:12px 13px}
+  .inline-confirm {background:#172a43;border-radius:14px}
+  .mapbox {border-radius:16px;border-color:#35516f}
+  .rp-table {font-size:12px}
+  .rp-table th {color:#a9bdd4;background:#14263d}
+  .rp-table td,.rp-table th {padding:10px 8px}
+  .rp-table tr.tot td {color:#71d7fb}
+  .ride-day-card {padding:14px}
+  .ride-day-head {border-bottom-color:#35516f}
+  .ride-day-stat {background:rgba(5,14,26,.48);border:1px solid rgba(66,96,130,.35)}
+  .ride-report-total {border-radius:13px;background:rgba(69,197,245,.1);border-color:rgba(69,197,245,.28)}
+  .slip-box {border-radius:15px}
+  button { -webkit-tap-highlight-color:transparent; }
+  @media (min-width:520px) {
+    body {padding-left:20px;padding-right:20px}
+    .card {padding:19px}
+  }
+  @media (max-width:390px) {
+    body {padding-left:10px;padding-right:10px}
+    header {padding:14px;border-radius:18px}
+    .tabs {gap:4px;padding:5px}
+    .tab-btn {font-size:11px;min-height:41px}
+    .card {padding:13px;border-radius:16px}
+    .stat-val {font-size:20px}
+    .row {gap:8px}
+  }
+
 </style>
 </head>
 <body>
