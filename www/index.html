@@ -14,9 +14,6 @@
   .logo svg { width:42px; height:42px; display:block; }
   .lock-logo svg { width:76px; height:76px; display:block; margin:0 auto 10px; }
   .hd-top { display:flex; justify-content:space-between; align-items:center; }
-  .header-actions { display:flex; align-items:center; gap:7px; }
-  .settings-icon-btn { width:38px; height:38px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--border); border-radius:11px; background:var(--card-2); color:var(--primary); cursor:pointer; }
-  .settings-icon-btn svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
   .brand h1 small { font-size:10px; color:var(--muted); font-weight:600; margin-left:6px; }
   .hd-user { display:flex; align-items:center; gap:12px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
   .avatar { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#38bdf8,#0369a1); color:#fff; font-weight:800; font-size:18px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:none; }
@@ -79,6 +76,28 @@
   .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-bottom:14px; }
   .tab-btn { background:var(--card); color:var(--muted); border:1px solid var(--border); padding:10px 4px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; }
   .tab-btn.active { background:var(--primary); color:#082f49; border-color:var(--primary); }
+  .settings-icon-btn { width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:11px;background:rgba(56,189,248,.12);color:var(--primary);cursor:pointer;flex:none; }
+  .settings-icon-btn svg { width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round; }
+  .settings-name-btn { width:40px;height:40px;border-radius:12px;margin-left:2px;background:var(--card-2);box-shadow:0 2px 8px rgba(0,0,0,.16); }
+  .settings-name-btn svg { width:23px;height:23px; }
+  .hd-user-name { min-width:0;flex:1; }
+  .header-actions { display:flex;align-items:center;gap:8px; }
+  .ride-day-list { display:grid;gap:11px;margin-top:12px; }
+  .ride-day-card { background:linear-gradient(145deg,#192943,#121d32);border:1px solid #2b4162;border-radius:14px;padding:13px; }
+  .ride-day-head { display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid #30415d; }
+  .ride-day-date { font-size:13px;font-weight:800;color:#f8fafc; }
+  .ride-day-total { color:#7dd3fc;font-size:14px;font-weight:900;white-space:nowrap; }
+  .ride-day-stats { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0; }
+  .ride-day-stat { background:rgba(7,16,32,.48);border-radius:10px;padding:9px; }
+  .ride-day-stat small { display:block;color:var(--muted);font-size:10px;margin-bottom:3px; }
+  .ride-day-stat b { font-size:14px;color:#fff; }
+  .ride-route-list { display:grid;gap:7px;margin-top:8px; }
+  .ride-route-item { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:rgba(7,16,32,.38);padding:9px;border-radius:9px;font-size:11px; }
+  .ride-route-path { min-width:0;overflow-wrap:anywhere;color:#dbeafe;line-height:1.45; }
+  .ride-route-path span { color:#64748b;padding:0 4px; }
+  .ride-trip-number { display:inline-block;margin-right:7px;padding:3px 7px;border-radius:6px;background:rgba(56,189,248,.15);color:#7dd3fc;font-size:10px;letter-spacing:.2px;white-space:nowrap; }
+  .ride-route-km { color:#86efac;font-weight:800;white-space:nowrap; }
+  .ride-report-total { margin-top:12px;padding:12px;border-radius:12px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.28);display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:12px; }
   .section { display:none; } .section.active { display:block; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:15px; margin-bottom:14px; }
   .card-title { font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); font-weight:700; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
@@ -144,26 +163,13 @@
   .ride-route b { color:var(--text); }
   .rp-table th, .rp-table td { vertical-align:top; }
   .tyre-position-note { color:var(--muted); font-size:11px; margin-top:4px; }
-  .ride-report-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:12px 0; }
-  .ride-summary-tile { background:linear-gradient(135deg,var(--card-2),#101a2e); border:1px solid var(--border); border-radius:12px; padding:12px; min-width:0; }
-  .ride-summary-tile span { display:block; color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.5px; font-weight:700; }
-  .ride-summary-tile strong { display:block; margin-top:5px; color:var(--primary); font-size:20px; line-height:1.2; overflow-wrap:anywhere; }
-  .ride-day-card { background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:12px; margin:9px 0; }
-  .ride-day-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:9px; border-bottom:1px solid var(--border); }
-  .ride-day-head strong { font-size:13px; }
-  .ride-day-km { color:var(--success); font-size:15px; font-weight:800; white-space:nowrap; }
-  .ride-day-meta { color:var(--muted); font-size:11px; margin-top:3px; }
-  .ride-route-line { display:grid; grid-template-columns:1fr; gap:6px; margin-top:9px; }
-  .ride-route-stop { min-width:0; padding:8px 10px; border-radius:9px; background:rgba(11,17,32,.55); font-size:12px; overflow-wrap:anywhere; }
-  .ride-route-stop small { display:block; color:var(--muted); text-transform:uppercase; font-size:9px; font-weight:800; letter-spacing:.5px; margin-bottom:2px; }
-  .ride-day-empty { color:var(--muted); font-size:12px; margin-top:9px; }
 </style>
 </head>
 <body>
 <div id="lockScreen" class="show">
   <div class="lock-box">
     <div class="lock-logo"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="MotoTrack Pro"><defs><linearGradient id="lgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#lgl)"/><g transform="translate(54 56) scale(0.5) translate(-95 -70)"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g></g></svg></div>
-    <h2 id="lockTitle">Welcome Back</h2>
+    <h2 id="lockTitle">MotoTrack Pro</h2>
     <p id="lockMsg">Loading...</p>
     <div id="recBox" style="display:none;">
       <div id="recCode" style="font-family:'Courier New',monospace;font-size:22px;font-weight:800;letter-spacing:2px;color:var(--primary);background:#090f1d;border:1px dashed var(--primary);border-radius:12px;padding:14px;margin-bottom:10px;"></div>
@@ -273,11 +279,12 @@
 <header>
   <div class="hd-top">
     <div class="brand"><div class="logo"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="MotoTrack Pro"><defs><linearGradient id="lgh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#lgh)"/><g transform="translate(54 56) scale(0.5) translate(-95 -70)"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g></g></svg></div><h1>MotoTrack Pro<small id="hdVer"></small></h1></div>
-    <div class="header-actions"><button class="settings-icon-btn" type="button" onclick="openSettingsHome()" aria-label="Open Settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg></button><span class="badge" id="headerMeterBadge">0.00 km</span><button class="exit-top-btn" type="button" onclick="askExit()">Exit</button></div>
+    <div class="header-actions"><span class="badge" id="headerMeterBadge">0.00 km</span><button class="exit-top-btn" type="button" onclick="askExit()">Exit</button></div>
   </div>
   <div class="hd-user" onclick="goProfile()" style="cursor:pointer;">
     <div class="avatar" id="hdAvatar"></div>
-    <div><div class="hd-name" id="hdName"></div><div class="hd-sub" id="bikeHeader"></div></div>
+    <button class="settings-icon-btn settings-name-btn" type="button" onclick="event.stopPropagation();openSettingsTab()" aria-label="Open settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.2 2.1-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-2.4l-.3-1.5a7.8 7.8 0 0 1-1.5-.9l-1.4.5-1.2-2.1 1.1-.9a7.4 7.4 0 0 1 0-1.8l-1.1-.9 1.2-2.1 1.4.5a7.8 7.8 0 0 1 1.5-.9l.3-1.5h2.4l.2 1.5a7.8 7.8 0 0 1 1.5.9l1.4-.5 1.2 2.1-1.1.9a7.4 7.4 0 0 1 0 1.8Z"/></svg></button>
+    <div class="hd-user-name"><div class="hd-name" id="hdName"></div><div class="hd-sub" id="bikeHeader"></div></div>
   </div>
 </header>
 
@@ -522,17 +529,20 @@ function persistState() {
 }
 
 function switchTab(tab, btn) {
+  if (tab === 'settings') return openSettingsTab();
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   $('tab-' + tab).classList.add('active');
   if (btn) btn.classList.add('active');
   renderAll();
-  if (tab === 'settings') closeSetting();
   if (tab === 'fuel') maybeAutoRate();
 }
-function openSettingsHome() {
-  switchTab('settings', null);
+function openSettingsTab() {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  $('tab-settings').classList.add('active');
   closeSetting();
+  renderAll();
   window.scrollTo(0, 0);
 }
 
@@ -1257,7 +1267,7 @@ async function bioAvailable() {
   } catch (e) { bioInfo = 'plugin error: ' + String((e && e.message) || e) + ' | native plugins: ' + Object.keys((window.Capacitor && Capacitor.Plugins) || {}).join(', '); return false; }
 }
 async function bioAuth(reason) {
-  const opts = { reason, cancelTitle: 'Cancel', allowDeviceCredential: false, androidTitle: 'MotoTrack Pro', androidSubtitle: reason };
+  const opts = { reason: 'Confirm your identity', cancelTitle: 'Cancel', allowDeviceCredential: false, androidTitle: 'Fingerprint login', androidSubtitle: 'Touch the sensor to continue' };
   try { await bioCall('internalAuthenticate', opts); }
   catch (e) {
     if (/not implemented|unimplemented|not available/i.test(String((e && e.message) || e))) await bioCall('authenticate', opts);
@@ -1443,7 +1453,7 @@ function unlockApp() {
 }
 function lockNow() { unlocked = false; showLock(); }
 async function tryBiometric() {
-  try { await bioAuth('MotoTrack unlock'); unlockApp(); } catch (e) {}
+  try { await bioAuth('Confirm your identity'); unlockApp(); } catch (e) {}
 }
 
 async function renderSecurity() {
@@ -1603,7 +1613,7 @@ async function doRestore() {
 
 const SET_TITLES = { profile: 'Profile', bike: 'Bike & Fuel', security: 'Security / Login', backup: 'Backup', data: 'Data & Export', about: 'About' };
 function goProfile() {
-  openSettingsHome();
+  openSettingsTab();
   openSetting('profile');
 }
 function openSetting(id) {
@@ -2167,20 +2177,19 @@ function renderRideStats() {
   $('todayKm').textContent = (r ? r.km : 0).toFixed(2) + ' km';
   $('todayTrips').textContent = (r ? r.trips : 0) + ' saved trip(s)' + (r && r.meterKm ? ' • Meter additions: ' + r.meterKm.toFixed(2) + ' km' : '');
   const rows = filteredRideDays();
-  const totalTrips = rows.reduce((a, r) => a + r.trips, 0);
-  const totalKm = rows.reduce((a, r) => a + r.km, 0);
-  $('rideReport').innerHTML = rows.length ? `<div class="ride-report-summary"><div class="ride-summary-tile"><span>Total Distance</span><strong>${totalKm.toFixed(2)} km</strong></div><div class="ride-summary-tile"><span>Total Trips</span><strong>${totalTrips}</strong></div></div>` + rows.map(r => {
-    const routes = r.routes.length ? r.routes.map(x => `<div class="ride-route-line"><div class="ride-route-stop"><small>From</small>${esc(x.from)}</div><div class="ride-route-stop"><small>To</small>${esc(x.to)}</div></div>`).join('') : '<div class="ride-day-empty">No saved trip route for this date.</div>';
-    return `<article class="ride-day-card"><div class="ride-day-head"><div><strong>${periodLabel(r.key,'day')}</strong><div class="ride-day-meta">${r.trips} trip(s)</div></div><div class="ride-day-km">${r.km.toFixed(2)} km</div></div>${routes}</article>`;
-  }).join('') : '<p class="log-meta">No rides in this period.</p>';
+  const totalTrips = rows.reduce((a,r)=>a+r.trips,0), totalKm = rows.reduce((a,r)=>a+r.km,0);
+  $('rideReport').innerHTML = rows.length ? '<div class="ride-day-list">' + rows.map(r => {
+    const routes = r.routes.length ? '<div class="ride-route-list">' + r.routes.map((x,i) => `<div class="ride-route-item"><div class="ride-route-path"><b class="ride-trip-number">${i + 1}${i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th'} Trip</b>${esc(x.from || 'Unknown')} <span>→</span> ${esc(x.to || 'Unknown')}</div><div class="ride-route-km">${x.km.toFixed(2)} km</div></div>`).join('') + '</div>' : '<div class="log-meta">No route details recorded for this date.</div>';
+    return `<article class="ride-day-card"><div class="ride-day-head"><div class="ride-day-date">${periodLabel(r.key,'day')}</div><div class="ride-day-total">${r.km.toFixed(2)} km</div></div><div class="ride-day-stats"><div class="ride-day-stat"><small>TRIPS</small><b>${r.trips}</b></div><div class="ride-day-stat"><small>TOTAL DISTANCE</small><b>${r.km.toFixed(2)} km</b></div></div>${routes}</article>`;
+  }).join('') + `</div><div class="ride-report-total"><span>${totalTrips} total trips</span><span>${totalKm.toFixed(2)} km overall</span></div>` : '<p class="log-meta">No rides in this period.</p>';
 }
 function openDailyRideReport() { switchTab('logs', document.querySelectorAll('.tab-btn')[3]); renderRideStats(); }
 function shareRideReport() {
   const rows = filteredRideDays(); if (!rows.length) return alert('No rides in this period.');
-  const lines = ['MOTOTRACK PRO - DAILY RIDE REPORT', 'Date | Trips | From | To | Ride KM'];
+  const lines = ['MOTOTRACK PRO - DAILY RIDE REPORT', 'Date | Trip | From | To | Ride KM'];
   rows.forEach(r => {
     if (!r.routes.length) lines.push(`${r.key} | 0 | - | - | 0.00`);
-    else r.routes.forEach((x,i) => lines.push(`${r.key} | ${i === 0 ? r.trips : ''} | ${x.from} | ${x.to} | ${x.km.toFixed(2)}`));
+    else r.routes.forEach((x,i) => { const ord = i + 1, suffix = ord === 1 ? 'st' : ord === 2 ? 'nd' : ord === 3 ? 'rd' : 'th'; lines.push(`${r.key} | ${ord}${suffix} Trip | ${x.from} | ${x.to} | ${x.km.toFixed(2)}`); });
     lines.push(`Daily Total | ${r.trips} | | | ${r.km.toFixed(2)} KM`);
   });
   lines.push(`Overall Total | ${rows.reduce((a,r)=>a+r.trips,0)} trips | | | ${rows.reduce((a,r)=>a+r.km,0).toFixed(2)} KM`);
