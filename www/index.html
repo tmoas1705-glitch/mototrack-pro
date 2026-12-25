@@ -140,10 +140,9 @@
   .lock-box p { font-size:12px; color:var(--muted); margin-bottom:14px; line-height:1.5; }
   .lock-err { color:#fca5a5; font-size:12px; min-height:16px; margin-bottom:8px; }
 
-  /* Consistent title capitalization and a visible, deliberate exit control */
+  /* Consistent title capitalization */
   .card-title, .tab-btn, .btn, .stat-label, label { text-transform: capitalize; }
   .header-actions { display:flex; align-items:center; gap:7px; }
-  .exit-top-btn { border:1px solid #475569; background:#1e293b; color:#f8fafc; border-radius:9px; padding:7px 10px; font-size:12px; font-weight:800; cursor:pointer; }
   .ride-route { font-size:11px; line-height:1.45; color:var(--muted); min-width:0; overflow-wrap:anywhere; white-space:normal; }
   .trip-list-screen { position:fixed; inset:0; z-index:9600; display:none; flex-direction:column; background:var(--bg); padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px)); overflow:hidden; }
   .trip-list-screen.show { display:flex; }
@@ -267,7 +266,7 @@
     <label>Average mileage (km per litre)</label><input type="text" inputmode="decimal" id="suMileage" placeholder="e.g. 40" />
     <label>Current meter reading (km)</label><input type="text" inputmode="decimal" id="suMeter" placeholder="e.g. 12500 (0 for a new bike)" />
     <div id="suPassBox">
-      <label>Password (at least 4 characters)</label><input type="password" id="suPass1" autocomplete="off" />
+      <label>Password (4+ characters, letter, number & symbol)</label><input type="password" id="suPass1" autocomplete="off" />
       <label>Confirm password</label><input type="password" id="suPass2" autocomplete="off" />
     </div>
     <div class="lock-err" id="suErr"></div>
@@ -315,12 +314,11 @@
         onclick="openSettingsTab()"
         aria-label="Settings" title="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/>
-          <path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.9h-3l-.3-1.9a8 8 0 0 1-1.7-1l-1.7.7-1.5-2.6 1.5-1.2a8 8 0 0 1 0-2l-1.5-1.2L7 9.2l1.7.7a8 8 0 0 1 1.7-1l.3-1.9h3l.3 1.9a8 8 0 0 1 1.7 1l1.7-.7 1.5 2.6-1.5 1.2a8 8 0 0 1 0 2Z"/>
+          <path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/>
+          <path d="M19.4 13.5a7.8 7.8 0 0 0 0-3l2-1.55-2-3.46-2.35.95a7.8 7.8 0 0 0-2.6-1.5L14.1 2.5H9.9l-.35 2.44a7.8 7.8 0 0 0-2.6 1.5L4.6 5.5l-2 3.46 2 1.55a7.8 7.8 0 0 0 0 3l-2 1.55 2 3.46 2.35-.95a7.8 7.8 0 0 0 2.6 1.5l.35 2.44h4.2l.35-2.44a7.8 7.8 0 0 0 2.6-1.5l2.35.95 2-3.46-2-1.55Z"/>
         </svg>
       </button>
 
-      <button class="exit-top-btn" type="button" onclick="askExit()">Exit</button>
     </div>
   </div>
 
@@ -396,11 +394,6 @@
       </div>
       <div class="log-meta" id="rateNote" style="margin-top:6px;"></div>
     </div>
-    <label>Entry Mode</label>
-    <select id="fuelMode" onchange="toggleFuelMode()">
-      <option value="own">Own Paid (with optional Relief)</option>
-      <option value="relief_only">Relief-Only (0 Own Paid)</option>
-    </select>
     <div class="row">
       <div><label>Fuel Rate (PKR / Liter)</label><input type="text" inputmode="decimal" id="fuelRateInput" value="315" oninput="rateTyped(); previewFuelCalc()" onchange="persistFuelRate()" /></div>
       <div><label>Odometer at Refill (km)</label><input type="number" id="fuelMeterInput" step="0.01" /></div>
@@ -411,10 +404,6 @@
     <div id="ownPaidGroup">
       <label>Own Paid Amount (PKR)</label>
       <input type="number" id="ownAmountInput" step="1" min="0" placeholder="e.g. 1000" oninput="previewFuelCalc()" />
-    </div>
-    <div id="reliefPromptBox" class="inline-confirm">
-      <label id="reliefLabel">Optional Relief / Company Contribution (PKR)</label>
-      <input type="number" id="reliefAmountInput" step="1" min="0" value="0" placeholder="e.g. 500" oninput="previewFuelCalc()" />
     </div>
     <div class="stat-box" style="margin-bottom:12px;">
       <div class="stat-label">Live Calculation Preview</div>
@@ -512,7 +501,7 @@
       <div class="log-meta" id="bioNote" style="margin:6px 0 8px;"></div>
       <div class="log-meta" id="recNote" style="margin:0 0 12px;"></div>
       <label>Current Password</label><input type="password" id="oldPass" />
-      <label>New Password (at least 4 characters)</label><input type="password" id="newPass" />
+      <label>New Password (4+ characters, letter, number & symbol)</label><input type="password" id="newPass" />
       <label>New Password again</label><input type="password" id="newPass2" />
       <button class="btn btn-success" onclick="changePassword()">Change Password</button>
       <button class="btn btn-warning" style="margin-top:8px;" onclick="makeRecovery()">Create New Recovery Code (enter Current Password above first)</button>
@@ -990,25 +979,10 @@ function useSnapRate() {
   previewFuelCalc();
 }
 
-function toggleFuelMode() {
-  const mode = $('fuelMode').value;
-  if (mode === 'relief_only') {
-    $('ownPaidGroup').style.display = 'none';
-    $('ownAmountInput').value = 0;
-    $('reliefLabel').textContent = 'Relief-Only Amount (PKR)';
-  } else {
-    $('ownPaidGroup').style.display = 'block';
-    $('reliefLabel').textContent = 'Optional Relief / Company Share (PKR)';
-  }
-  previewFuelCalc();
-}
-
 function previewFuelCalc() {
-  const mode = $('fuelMode').value;
   const rate = parseFloat($('fuelRateInput').value) || 0;
-  const own = mode === 'relief_only' ? 0 : (parseFloat($('ownAmountInput').value) || 0);
-  const relief = parseFloat($('reliefAmountInput').value) || 0;
-  const total = own + relief;
+  const own = parseFloat($('ownAmountInput').value) || 0;
+  const total = own;
   const liters = rate > 0 ? total / rate : 0;
   const effOwn = liters > 0 ? own / liters : 0;
   const estKm = liters * mpl();
@@ -1031,14 +1005,13 @@ function nowLocalInput() {
 
 function saveFuelEntry() {
   const dv = $('fuelDateInput').value;
-  const mode = $('fuelMode').value;
   const rate = parseFloat($('fuelRateInput').value);
   const meter = parseFloat($('fuelMeterInput').value) || state.currentMeter;
-  const own = mode === 'relief_only' ? 0 : (parseFloat($('ownAmountInput').value) || 0);
-  const relief = parseFloat($('reliefAmountInput').value) || 0;
-  const total = own + relief;
+  const own = parseFloat($('ownAmountInput').value) || 0;
+  const relief = 0;
+  const total = own;
   if (!rate || rate <= 0) return alert('Enter a valid fuel rate.');
-  if (total <= 0) return alert('Enter an Own Paid or Relief amount.');
+  if (total <= 0) return alert('Enter an Own Paid amount.');
 
   state.defaultRate = rate;
   const liters = +(total / rate).toFixed(2);
@@ -1046,13 +1019,12 @@ function saveFuelEntry() {
   const estRange = +(liters * mpl()).toFixed(2);
   const entry = {
     id: Date.now(), ts: dv ? new Date(dv).getTime() : Date.now(), slipId: generateSlipId(), date: (dv ? new Date(dv) : new Date()).toLocaleString(), bikeNo: state.bikeNo,
-    mode: mode === 'relief_only' ? 'Relief-Only' : (relief > 0 ? 'Split (Own+Relief)' : 'Own Paid'),
+    mode: 'Own Paid',
     rate: +rate.toFixed(2), meter: +meter.toFixed(2), own: +own.toFixed(2), relief: +relief.toFixed(2),
     total: +total.toFixed(2), liters, effOwnCost, estRange
   };
   state.fuels.unshift(entry);
   $('ownAmountInput').value = '';
-  $('reliefAmountInput').value = '0';
   $('fuelDateInput').value = nowLocalInput();
   previewFuelCalc();
   renderSlip(entry);
@@ -1380,6 +1352,14 @@ function showSetup() {
   $('setupScreen').classList.add('show');
 }
 
+function passwordPolicyError(password) {
+  if (password.length < 4) return 'Password must be at least 4 characters.';
+  if (!/[A-Za-z]/.test(password)) return 'Password must include at least one letter.';
+  if (!/[0-9]/.test(password)) return 'Password must include at least one number.';
+  if (!/[^A-Za-z0-9]/.test(password)) return 'Password must include at least one special symbol.';
+  return '';
+}
+
 async function submitSetup() {
   const fresh = !auth;
   const err = m => { $('suErr').textContent = m; };
@@ -1397,7 +1377,8 @@ async function submitSetup() {
   if (cnic && cnic.replace(/\D/g, '').length !== 13) return err('CNIC must have 13 digits (or leave it empty).');
   if (!(mileage > 0)) return err('Enter the average mileage in km per litre.');
   if (fresh) {
-    if (p1.length < 4) return err('Password must be at least 4 characters.');
+    const policyError = passwordPolicyError(p1);
+    if (policyError) return err(policyError);
     if (p1 !== p2) return err('The two passwords do not match.');
   }
   state.ownerName = name; state.bikeNo = bike; state.regDate = $('suRegDate').value;
@@ -1431,7 +1412,7 @@ function showLock() {
 function showForgot() {
   lockMode = 'forgot';
   if (auth && auth.rec) {
-    setLockUI({ title: 'Password Reset', msg: 'Enter your recovery code and a new password. Your data stays safe.', recInput: true, p1: true, p2: true, p1ph: 'New password (at least 4)', btn: 'Reset Password', back: true, wipe: true });
+    setLockUI({ title: 'Password Reset', msg: 'Enter your recovery code and a new password. Your data stays safe.', recInput: true, p1: true, p2: true, p1ph: 'New password (letter + number + symbol)', btn: 'Reset Password', back: true, wipe: true });
   } else {
     setLockUI({ title: 'Password Reset', msg: 'This app has no recovery code, so the only option is to erase all data and set a new password.', back: true, wipe: true });
   }
@@ -1461,7 +1442,8 @@ async function submitLock() {
   const p1 = $('lockPass1').value;
   if (lockMode === 'setup') {
     const p2 = $('lockPass2').value;
-    if (p1.length < 4) { $('lockErr').textContent = 'Enter at least 4 characters.'; return; }
+    const policyError = passwordPolicyError(p1);
+    if (policyError) { $('lockErr').textContent = policyError; return; }
     if (p1 !== p2) { $('lockErr').textContent = 'The two passwords do not match.'; return; }
     const salt = newSalt(), recSalt = newSalt(), code = genRecovery();
     auth = { salt, hash: await hashPass(p1, salt), recSalt, rec: await hashPass(normRec(code), recSalt), bio: false, fails: 0, lockUntil: 0 };
@@ -1472,7 +1454,8 @@ async function submitLock() {
   if (lockMode === 'forgot') {
     const code = normRec($('lockRec').value), p2 = $('lockPass2').value;
     if (code.length !== 12) { $('lockErr').textContent = 'The recovery code has 12 letters/numbers (XXXX-XXXX-XXXX).'; return; }
-    if (p1.length < 4) { $('lockErr').textContent = 'The new password must be at least 4 characters.'; return; }
+    const policyError = passwordPolicyError(p1);
+    if (policyError) { $('lockErr').textContent = policyError; return; }
     if (p1 !== p2) { $('lockErr').textContent = 'Enter the same new password in both boxes.'; return; }
     if (await hashPass(code, auth.recSalt) !== auth.rec) { registerFail('Wrong recovery code.'); return; }
     const salt = newSalt(), recSalt = newSalt(), newCode = genRecovery();
@@ -1527,7 +1510,8 @@ async function changePassword() {
   if (!auth) return;
   const o = $('oldPass').value, n = $('newPass').value, n2 = $('newPass2').value;
   if (await hashPass(o, auth.salt) !== auth.hash) return alert('Current password is wrong.');
-  if (n.length < 4) return alert('The new password must be at least 4 characters.');
+  const policyError = passwordPolicyError(n);
+  if (policyError) return alert(policyError);
   if (n !== n2) return alert('Enter the same new password in both boxes.');
   auth.salt = newSalt(); auth.hash = await hashPass(n, auth.salt); saveAuth();
   $('oldPass').value = ''; $('newPass').value = ''; $('newPass2').value = '';
@@ -2302,9 +2286,6 @@ document.addEventListener('focusin', e => {
   const t = e.target;
   if (t.tagName === 'INPUT' && t.type !== 'checkbox' && t.value === '0') t.value = '';
 });
-document.addEventListener('focusout', e => {
-  if (e.target.id === 'reliefAmountInput' && e.target.value === '') { e.target.value = '0'; previewFuelCalc(); }
-});
 requestGps();
 </script>
 
@@ -2337,7 +2318,11 @@ setInterval(()=>{if(document.getElementById('driveMode').style.display==='block'
 
 <div id="quickDate" style="display:none;position:fixed;inset:0;z-index:10001;background:#0009;align-items:center;justify-content:center;">
  <div style="background:#172338;color:white;padding:18px;border-radius:16px;width:min(340px,90vw);box-sizing:border-box;">
- <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><button class="btn btn-outline btn-sm" onclick="qdMove(-1)">‹</button><b id="qdMonth"></b><button class="btn btn-outline btn-sm" onclick="qdMove(1)">›</button></div>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:12px">
+  <button class="btn btn-outline btn-sm" onclick="qdMove(-1)" aria-label="Previous month">‹</button>
+  <div style="display:flex;align-items:center;gap:5px;min-width:0"><b id="qdMonth"></b><select id="qdYearSelect" aria-label="Select year" onchange="qdSetYear(this.value)" style="width:88px;min-width:88px;margin:0;padding:6px 4px;background:#24344d;color:white;border:1px solid #52627a;border-radius:7px"></select></div>
+  <button class="btn btn-outline btn-sm" onclick="qdMove(1)" aria-label="Next month">›</button>
+ </div>
  <div id="qdGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center"></div>
  <button class="btn btn-outline" style="margin-top:12px" onclick="qdClose()">Cancel</button>
  </div>
@@ -2351,9 +2336,16 @@ function qdOpen(el){
 }
 function qdClose(){document.getElementById('quickDate').style.display='none';qdTarget=null;}
 function qdMove(n){let d=new Date(qdYear,qdMon+n,1);qdYear=d.getFullYear();qdMon=d.getMonth();qdDraw();}
+function qdSetYear(year){qdYear=parseInt(year,10);qdDraw();}
 function qdDraw(){
  let d=new Date(qdYear,qdMon,1), count=new Date(qdYear,qdMon+1,0).getDate();
- document.getElementById('qdMonth').textContent=d.toLocaleDateString('en',{month:'long',year:'numeric'});
+ document.getElementById('qdMonth').textContent=d.toLocaleDateString('en',{month:'long'});
+ const ys=document.getElementById('qdYearSelect');
+ if(!ys.options.length){
+   const current=new Date().getFullYear();
+   for(let y=current+10;y>=1900;y--){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}
+ }
+ ys.value=String(qdYear);
  let g=document.getElementById('qdGrid');g.innerHTML='';
  ['S','M','T','W','T','F','S'].forEach(x=>{let a=document.createElement('span');a.textContent=x;g.appendChild(a);});
  for(let i=0;i<d.getDay();i++)g.appendChild(document.createElement('span'));
