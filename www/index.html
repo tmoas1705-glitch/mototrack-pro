@@ -289,6 +289,49 @@
     .row {gap:8px}
   }
 
+
+  /* Driving Mode: centered, edge-to-edge, safe-area aware */
+  #driveMode {
+    position:fixed; inset:0; z-index:99999; display:none;
+    align-items:center; justify-content:center;
+    width:100%; min-height:100vh; min-height:100dvh;
+    padding:calc(20px + env(safe-area-inset-top,0px)) 18px calc(20px + env(safe-area-inset-bottom,0px));
+    overflow-y:auto; overflow-x:hidden; box-sizing:border-box;
+    background:radial-gradient(ellipse at 50% 15%,rgba(42,111,164,.25),transparent 48%),#080f1d;
+    color:#edf5ff; text-align:center; -webkit-overflow-scrolling:touch;
+  }
+  #driveMode .drive-panel {
+    width:100%; max-width:420px; margin:auto; padding:28px 22px;
+    border:1px solid #2d4968; border-radius:24px;
+    background:linear-gradient(155deg,#172b45,#101d31);
+    box-shadow:0 20px 55px rgba(0,0,0,.42);
+  }
+  #driveMode .drive-mark {
+    width:58px;height:58px;margin:0 auto 16px;border-radius:18px;
+    display:flex;align-items:center;justify-content:center;
+    color:#082033;background:linear-gradient(135deg,#69d7fb,#25a9e5);
+    font-size:27px;font-weight:900;box-shadow:0 8px 22px rgba(37,169,229,.22);
+  }
+  #driveMode h1 {font-size:25px;line-height:1.2;letter-spacing:-.5px;margin:0 0 7px;color:#f5faff}
+  #driveMode .drive-subtitle {font-size:13px;color:#9db2ca;margin:0 0 22px}
+  #driveMode .drive-distance-card {
+    padding:20px 12px;margin:0 0 17px;border-radius:18px;
+    background:rgba(5,15,29,.58);border:1px solid rgba(87,139,183,.3);
+  }
+  #driveMode .drive-distance-label {font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#8fa9c4;font-weight:800}
+  #driveMode #driveDistance {font-size:clamp(38px,12vw,52px);line-height:1.15;font-weight:900;letter-spacing:-1.4px;margin:8px 0 0;color:#f7fbff;font-variant-numeric:tabular-nums}
+  #driveMode .drive-place {font-size:13px;line-height:1.5;color:#c5d7e9;overflow-wrap:anywhere;margin:0 0 8px}
+  #driveMode .drive-safety {font-size:11px;line-height:1.5;color:#91a4bd;margin:0 0 20px}
+  #driveMode .drive-actions {display:grid;gap:10px}
+  #driveMode .drive-actions .btn {min-height:48px}
+  @media (max-height:520px) {
+    #driveMode .drive-panel {padding:17px 18px}
+    #driveMode .drive-mark {width:42px;height:42px;margin-bottom:9px}
+    #driveMode .drive-subtitle {margin-bottom:12px}
+    #driveMode .drive-distance-card {padding:12px;margin-bottom:10px}
+    #driveMode .drive-safety {margin-bottom:12px}
+  }
+
 </style>
 </head>
 <body>
@@ -2416,30 +2459,41 @@ document.addEventListener('focusin', e => {
 requestGps();
 </script>
 
-<div id="driveMode" style="display:none;position:fixed;inset:0;z-index:9999;background:#101827;color:white;padding:24px;overflow:auto;box-sizing:border-box;text-align:center;">
-  <h1>Driving Mode</h1><p>Trip recording is active</p>
-  <div id="driveDistance" style="font-size:44px;font-weight:bold;margin:24px 0">0.00 km</div>
-  <p id="drivePlace"></p><p>Stop safely before using the phone.</p>
-  <button class="btn btn-outline" onclick="hideDrivingMode()">Back to app</button>
-  <button class="btn btn-danger" style="margin-top:12px" onclick="hideDrivingMode();endTrip()">End trip</button>
+<div id="driveMode" aria-live="polite">
+  <div class="drive-panel">
+    <div class="drive-mark" aria-hidden="true">↗</div>
+    <h1>Driving Mode</h1>
+    <p class="drive-subtitle">Your ride is being recorded</p>
+    <div class="drive-distance-card">
+      <div class="drive-distance-label">Distance travelled</div>
+      <div id="driveDistance">0.00 km</div>
+    </div>
+    <p id="drivePlace" class="drive-place"></p>
+    <p class="drive-safety">For your safety, please stop before using your phone.</p>
+    <div class="drive-actions">
+      <button class="btn btn-outline" onclick="hideDrivingMode()">Back to App</button>
+      <button class="btn btn-danger" onclick="hideDrivingMode();endTrip()">End Trip</button>
+    </div>
+  </div>
 </div>
 <script>
 let driveWake = null;
 function updateDrivingMode(){
   if (!state.activeTrip) { hideDrivingMode(); return; }
   document.getElementById('driveDistance').textContent = state.activeTrip.gpsKm.toFixed(2)+' km';
-  document.getElementById('drivePlace').textContent = 'From: '+state.activeTrip.startLoc;
+  document.getElementById('drivePlace').textContent = 'Starting point: '+(state.activeTrip.startLoc || 'Location updating…');
 }
 async function showDrivingMode(){
   if(!state.activeTrip) return;
-  document.getElementById('driveMode').style.display='block'; updateDrivingMode();
+  const drive=document.getElementById('driveMode'); drive.style.display='flex'; document.body.classList.add('driving-mode-active'); updateDrivingMode();
   try { if(navigator.wakeLock) driveWake=await navigator.wakeLock.request('screen'); } catch(e){}
 }
 function hideDrivingMode(){
   document.getElementById('driveMode').style.display='none';
+  document.body.classList.remove('driving-mode-active');
   if(driveWake){driveWake.release().catch(()=>{});driveWake=null;}
 }
-setInterval(()=>{if(document.getElementById('driveMode').style.display==='block')updateDrivingMode();},1000);
+setInterval(()=>{if(document.getElementById('driveMode').style.display==='flex')updateDrivingMode();},1000);
 </script>
 
 
