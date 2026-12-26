@@ -890,7 +890,7 @@ function handleAutoTripFix(loc) {
   const moved = haversineKm(autoLastFix.lat, autoLastFix.lon, lat, lon) * 1000;
   const calculatedSpeed = moved / dt;
   const reportedSpeed = Number(loc.speed);
-  const speed = Number.isFinite(reportedSpeed) && reportedSpeed >= 0 ? reportedSpeed : calculatedSpeed;
+  const speed = Number.isFinite(reportedSpeed) && reportedSpeed > 0.5 ? reportedSpeed : calculatedSpeed;
   autoLastFix = {lat,lon,ts};
   // Require sustained road speed and real displacement to avoid GPS drift.
   if (speed >= 3.4 && moved >= 8 && dt <= 20) autoMovingSamples++;
