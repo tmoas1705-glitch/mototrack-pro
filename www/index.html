@@ -539,7 +539,7 @@
       <div class="route">
         <div class="route-row"><span class="rdot b">B</span><div class="rcol"><label>To (auto, follows you)</label><input type="text" id="endLocInput" placeholder="Your current location" /></div></div>
       </div>
-      <button class="btn btn-primary" onclick="showDrivingMode()">Driving Mode</button>
+      <button class="btn btn-primary" onclick="showDrivingMode()">Driving Mode</button>\n      <p class="log-meta" style="margin-top:8px;text-align:center;">Auto Trip Detection turns on after login. Keep Location permission enabled.</p>
       <div class="row">
         <button class="btn btn-danger" id="endTripBtn" onclick="endTrip()">End &amp; Save Trip</button>
         <button class="btn btn-outline" onclick="cancelTrip()">Cancel</button>
@@ -871,6 +871,62 @@ async function ensureNotifPermission() {
     const st = await ln.checkPermissions();
     if (st && st.display !== 'granted') await ln.requestPermissions();
   } catch (e) {}
+}
+
+
+// Automatic ride detection. The native background-geolocation plugin keeps
+// sampling while the app is in the background (subject to Android permissions).
+let autoBgWatcherId = null, autoGpsWatchId = null;
+let autoLastFix = null, autoMovingSamples = 0, autoStartBusy = false, autoLastStartAt = 0;
+function resetAutoMotion() { autoLastFix = null; autoMovingSamples = 0; }
+function handleAutoTripFix(loc) {
+  if (!loc || state.activeTrip || !unlocked || autoStartBusy || starting) { if (state.activeTrip) resetAutoMotion(); return; }
+  const lat = Number(loc.latitude), lon = Number(loc.longitude);
+  const accuracy = Number(loc.accuracy || 0);
+  const ts = Number(loc.time || loc.timestamp || Date.now());
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || (accuracy && accuracy > 35)) { resetAutoMotion(); return; }
+  if (!autoLastFix) { autoLastFix = {lat,lon,ts}; return; }
+  const dt = Math.max(0.5, (ts - autoLastFix.ts) / 1000);
+  const moved = haversineKm(autoLastFix.lat, autoLastFix.lon, lat, lon) * 1000;
+  const calculatedSpeed = moved / dt;
+  const reportedSpeed = Number(loc.speed);
+  const speed = Number.isFinite(reportedSpeed) && reportedSpeed >= 0 ? reportedSpeed : calculatedSpeed;
+  autoLastFix = {lat,lon,ts};
+  // Require sustained road speed and real displacement to avoid GPS drift.
+  if (speed >= 3.4 && moved >= 8 && dt <= 20) autoMovingSamples++;
+  else if (speed < 2.2 || moved < 5) autoMovingSamples = Math.max(0, autoMovingSamples - 1);
+  else autoMovingSamples = 0;
+  if (autoMovingSamples >= 3 && Date.now() - autoLastStartAt > 120000) {
+    autoStartBusy = true; autoLastStartAt = Date.now(); autoMovingSamples = 0;
+    const startInput = $('startLocInput');
+    if (startInput) startInput.dataset.manual = '';
+    startTrip().catch(() => {}).finally(() => { autoStartBusy = false; resetAutoMotion(); });
+  }
+}
+function startAutoTripDetection() {
+  if (!unlocked || state.activeTrip || autoBgWatcherId || autoGpsWatchId !== null) return;
+  const bg = bgPlugin();
+  if (bg) {
+    try {
+      autoBgWatcherId = 'pending';
+      const result = bg.addWatcher({
+        backgroundTitle: 'MotoTrack Auto Trip Detection',
+        backgroundMessage: 'Detecting bike movement to start your trip automatically.',
+        requestPermissions: true, stale: false, distanceFilter: 8
+      }, (loc, err) => {
+        if (err || !loc) return;
+        handleAutoTripFix(loc);
+      });
+      Promise.resolve(result).then(id => { autoBgWatcherId = id; }).catch(() => { autoBgWatcherId = null; });
+      return;
+    } catch (e) { autoBgWatcherId = null; }
+  }
+  if (navigator.geolocation) {
+    autoGpsWatchId = navigator.geolocation.watchPosition(pos => {
+      const c = pos.coords || {};
+      handleAutoTripFix({latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy,speed:c.speed,time:pos.timestamp});
+    }, () => {}, {enableHighAccuracy:true,maximumAge:0});
+  }
 }
 
 function startGpsWatch() {
@@ -1645,6 +1701,8 @@ function unlockApp() {
   if (!state.profileDone) showSetup();
   setTimeout(checkBackupDue, 700);
   scheduleBackupReminders();
+  // Keep auto-trip detection active after login; Android shows its location notification.
+  setTimeout(startAutoTripDetection, 1200);
   if (auth && !auth.rec && !nudged) {
     nudged = true;
     setTimeout(() => alert('No recovery code is set yet. Go to Settings > Security / Login and create one, so you do not lose your data if you forget your password.'), 400);
