@@ -2008,20 +2008,12 @@ function buildReport() {
   const tot = rows.reduce((a, r) => ({ liters: a.liters + r.liters, own: a.own + r.own, relief: a.relief + r.relief, total: a.total + r.total, km: a.km + r.km }), { liters: 0, own: 0, relief: 0, total: 0, km: 0 });
   return { rows, tot };
 }
-function setReportMode(m) { reportMode = m; renderReport(); }
+function setReportMode(m) { reportMode = m; [['rpD','day'],['rpM','month'],['rpY','year']].forEach(x => { if ($(x[0])) $(x[0]).className = 'seg-btn' + (reportMode === x[1] ? ' active' : ''); }); renderFuelDetails(); }
 function renderReport() {
-  [['rpD', 'day'], ['rpM', 'month'], ['rpY', 'year']].forEach(x => { $(x[0]).className = 'seg-btn' + (reportMode === x[1] ? ' active' : ''); });
-  const { rows, tot } = buildReport();
-  const used = tot.km / mpl();
-  $('rpSummary').textContent = rows.length
-    ? `Total: ${tot.liters.toFixed(2)} L fuel • ${tot.total.toFixed(0)} PKR spent • ${tot.km.toFixed(1)} km`
-    : 'No fuel entries or trips in this period yet.';
-  const n0 = v => v.toFixed(0), n2 = v => v.toFixed(2);
-  const body = rows.map(r => `<tr><td>${periodLabel(r.key, reportMode)}</td><td>${n2(r.liters)}</td><td>${n0(r.own)}</td><td>${n0(r.relief)}</td><td>${n0(r.total)}</td><td>${r.km.toFixed(1)}</td><td>${n2(r.km / mpl())}</td></tr>`).join('');
-  $('rpTable').innerHTML = rows.length
-    ? `<table class="rp-table"><thead><tr><th>Period</th><th>Fuel (L)</th><th>Own (PKR)</th><th>Relief (PKR)</th><th>Total (PKR)</th><th>Km</th><th>Used (L)</th></tr></thead><tbody>${body}<tr class="tot"><td>Total</td><td>${n2(tot.liters)}</td><td>${n0(tot.own)}</td><td>${n0(tot.relief)}</td><td>${n0(tot.total)}</td><td>${tot.km.toFixed(1)}</td><td>${n2(used)}</td></tr></tbody></table><div class="log-meta" style="margin-top:8px;">Fuel (L) = petrol bought. Used (L) = distance divided by your average mileage (estimate).</div>`
-    : '';
+  [['rpD','day'],['rpM','month'],['rpY','year']].forEach(x => { if ($(x[0])) $(x[0]).className = 'seg-btn' + (reportMode === x[1] ? ' active' : ''); });
+  if ($('fuelDetailTable')) renderFuelDetails();
 }
+
 function renderFuelDetails() {
   const from = $('rpFrom').value ? new Date($('rpFrom').value + 'T00:00:00').getTime() : -Infinity;
   const to = $('rpTo').value ? new Date($('rpTo').value + 'T23:59:59').getTime() : Infinity;
