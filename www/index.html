@@ -604,6 +604,7 @@
     </div>
     <div class="log-meta" id="rpSummary" style="margin-bottom:10px;"></div>
     <div id="rpTable" style="overflow-x:auto;"></div>
+    <div class="card" style="margin-top:12px;padding:12px;background:rgba(10,22,40,.55);"><div class="card-title"><span>Individual Fuel Refills</span><span class="log-meta" id="fuelDetailCount"></span></div><div class="log-meta" style="margin-bottom:8px;">Every refill with exact date, liters, petrol rate and amount paid.</div><div id="fuelDetailTable" style="overflow-x:auto;"></div></div>
     <button class="btn btn-outline" style="margin-top:12px;" onclick="shareReport()">Share Report</button>
   </div>
   <div class="card">
@@ -2007,6 +2008,7 @@ function setReportMode(m) { reportMode = m; renderReport(); }
 function renderReport() {
   [['rpD', 'day'], ['rpM', 'month'], ['rpY', 'year']].forEach(x => { $(x[0]).className = 'seg-btn' + (reportMode === x[1] ? ' active' : ''); });
   const { rows, tot } = buildReport();
+  renderFuelDetails();
   const used = tot.km / mpl();
   $('rpSummary').textContent = rows.length
     ? `Total: ${tot.liters.toFixed(2)} L fuel • ${tot.total.toFixed(0)} PKR spent • ${tot.km.toFixed(1)} km`
@@ -2016,6 +2018,17 @@ function renderReport() {
   $('rpTable').innerHTML = rows.length
     ? `<table class="rp-table"><thead><tr><th>Period</th><th>Fuel (L)</th><th>Own (PKR)</th><th>Relief (PKR)</th><th>Total (PKR)</th><th>Km</th><th>Used (L)</th></tr></thead><tbody>${body}<tr class="tot"><td>Total</td><td>${n2(tot.liters)}</td><td>${n0(tot.own)}</td><td>${n0(tot.relief)}</td><td>${n0(tot.total)}</td><td>${tot.km.toFixed(1)}</td><td>${n2(used)}</td></tr></tbody></table><div class="log-meta" style="margin-top:8px;">Fuel (L) = petrol bought. Used (L) = distance divided by your average mileage (estimate).</div>`
     : '';
+}
+function renderFuelDetails() {
+  const from = $('rpFrom').value ? new Date($('rpFrom').value + 'T00:00:00').getTime() : -Infinity;
+  const to = $('rpTo').value ? new Date($('rpTo').value + 'T23:59:59').getTime() : Infinity;
+  const entries = (state.fuels || []).filter(f => { const t = entryTime(f); return t >= from && t <= to; }).slice().sort((a,b) => entryTime(b)-entryTime(a));
+  $('fuelDetailCount').textContent = entries.length + (entries.length === 1 ? ' refill' : ' refills');
+  $('fuelDetailTable').innerHTML = entries.length
+    ? '<table class="rp-table"><thead><tr><th>Date &amp; Time</th><th>Fuel (L)</th><th>Rate (PKR/L)</th><th>Paid (PKR)</th><th>Odometer</th></tr></thead><tbody>' +
+      entries.map(f => '<tr><td>' + esc(fmtDT(entryTime(f))) + '</td><td>' + Number(f.liters || 0).toFixed(2) + '</td><td>' + Number(f.rate || 0).toFixed(2) + '</td><td>' + Number(f.total || 0).toFixed(0) + '</td><td>' + Number(f.meter || 0).toFixed(2) + ' km</td></tr>').join('') +
+      '</tbody></table>'
+    : '<p class="log-meta">No fuel refills recorded for the selected dates.</p>';
 }
 function shareReport() {
   const { rows, tot } = buildReport();
