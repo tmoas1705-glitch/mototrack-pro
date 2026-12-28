@@ -900,10 +900,10 @@ function handleAutoTripFix(loc) {
   const speedKmh = Number.isFinite(reportedSpeed) && reportedSpeed > 0.5 ? reportedSpeed * 3.6 : calculatedSpeed * 3.6;
   autoLastFix = {lat,lon,ts};
   // Require sustained road speed and real displacement to avoid GPS drift.
-  if (speedKmh >= 12 && moved >= 8 && dt <= 20) autoMovingSamples++;
-  else if (speedKmh < 8 || moved < 5) autoMovingSamples = Math.max(0, autoMovingSamples - 1);
+  if (speedKmh >= 10 && moved >= 5 && dt <= 20) autoMovingSamples++;
+  else if (speedKmh < 7 || moved < 3) autoMovingSamples = Math.max(0, autoMovingSamples - 1);
   else autoMovingSamples = 0;
-  if (autoMovingSamples >= 3 && Date.now() - autoLastStartAt > 120000) {
+  if (autoMovingSamples >= 2 && Date.now() - autoLastStartAt > 120000) {
     autoStartBusy = true; autoLastStartAt = Date.now(); autoMovingSamples = 0;
     const startInput = $('startLocInput');
     if (startInput) startInput.dataset.manual = '';
@@ -912,6 +912,8 @@ function handleAutoTripFix(loc) {
 }
 function startAutoTripDetection() {
   if (!unlocked || state.activeTrip || autoBgWatcherId || autoGpsWatchId !== null) return;
+  // Ask for notification permission while the app is visible so Android can keep its tracking notification active.
+  ensureNotifPermission();
   const bg = bgPlugin();
   if (bg) {
     try {
@@ -919,7 +921,7 @@ function startAutoTripDetection() {
       const result = bg.addWatcher({
         backgroundTitle: 'MotoTrack Auto Trip Detection',
         backgroundMessage: 'Detecting bike movement to start your trip automatically.',
-        requestPermissions: true, stale: false, distanceFilter: 8
+        requestPermissions: true, stale: false, distanceFilter: 5
       }, (loc, err) => {
         if (err || !loc) return;
         handleAutoTripFix(loc);
