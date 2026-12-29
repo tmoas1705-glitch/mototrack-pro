@@ -187,13 +187,13 @@
   .avatar {box-shadow:0 0 0 3px rgba(69,197,245,.13)}
   .tabs {
     position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
     padding:7px;margin:0 0 16px;border:1px solid rgba(64,93,127,.7);
     border-radius:17px;background:rgba(10,20,35,.94);
     box-shadow:0 8px 22px rgba(0,0,0,.28);backdrop-filter:blur(14px);
   }
   .tab-btn {
-    min-height:43px;padding:9px 4px;border:1px solid transparent;border-radius:12px;
+    min-height:43px;padding:8px 2px;border:1px solid transparent;font-size:11px;line-height:1.15;white-space:normal;border-radius:12px;
     background:transparent;color:#9db0c8;font-size:12px;font-weight:800;
     transition:background .18s ease,border-color .18s ease,transform .18s ease;
   }
@@ -339,6 +339,7 @@
   <div class="lock-box">
     <div class="lock-logo"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="MotoTrack Pro"><defs><linearGradient id="lgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#lgl)"/><g transform="translate(54 56) scale(0.5) translate(-95 -70)"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g></g></svg></div>
     <h2 id="lockTitle">MotoTrack Pro</h2>
+    <div id="lockVersion" style="font-size:11px;font-weight:700;color:var(--primary);margin:-2px 0 8px;">Version v20</div>
     <p id="lockMsg">Loading...</p>
     <div id="recBox" style="display:none;">
       <div id="recCode" style="font-family:'Courier New',monospace;font-size:22px;font-weight:800;letter-spacing:2px;color:var(--primary);background:#090f1d;border:1px dashed var(--primary);border-radius:12px;padding:14px;margin-bottom:10px;"></div>
@@ -724,7 +725,7 @@ let gpsWatchId = null;
 let rateEdited = false;
 let lastGeoAt = 0, autoEndName = '';
 function rateTyped() { rateEdited = true; }
-const APP_VERSION = 'v19';
+const APP_VERSION = 'v20';
 const $ = id => document.getElementById(id);
 
 function loadState() {
