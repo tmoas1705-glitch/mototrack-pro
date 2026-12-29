@@ -139,6 +139,10 @@
   .lock-box h2 { font-size:20px; margin-bottom:6px; color:#fff; }
   .lock-box p { font-size:12px; color:var(--muted); margin-bottom:14px; line-height:1.5; }
   .lock-err { color:#fca5a5; font-size:12px; min-height:16px; margin-bottom:8px; }
+  .app-confirm-icon { width:52px;height:52px;border-radius:16px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.32);color:#7dd3fc;font-size:25px;font-weight:800; }
+  .app-confirm-actions { display:flex;gap:9px;margin-top:18px; }
+  .app-confirm-actions .btn { flex:1;margin:0; }
+
 
   /* Consistent title capitalization */
   .card-title, .tab-btn, .btn, .stat-label, label { text-transform: capitalize; }
@@ -725,7 +729,7 @@ let gpsWatchId = null;
 let rateEdited = false;
 let lastGeoAt = 0, autoEndName = '';
 function rateTyped() { rateEdited = true; }
-const APP_VERSION = 'v21';
+const APP_VERSION = 'v22';
 const $ = id => document.getElementById(id);
 
 function loadState() {
@@ -1072,7 +1076,13 @@ function tsSync(src) {
 }
 
 function discardTrip() {
-  if (!confirm('Discard this trip? Nothing will be saved and the meter will not change.')) return;
+  $('discardTripConfirm').classList.add('show');
+}
+function cancelDiscardTrip() {
+  $('discardTripConfirm').classList.remove('show');
+}
+function confirmDiscardTrip() {
+  $('discardTripConfirm').classList.remove('show');
   state.activeTrip = null;
   stopGpsWatch();
   $('endLocInput').value = ''; $('endLocInput').dataset.manual = '';
@@ -2633,7 +2643,18 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')qdClose();});
   <div class="trip-list-head"><button class="btn btn-outline btn-sm" style="width:auto;" onclick="closeTripHistory()">‹ Back</button><h2>Trip History</h2><span class="badge" id="tripHistoryCount">0 Trips</span></div>
   <div class="trip-list-scroll" id="tripHistoryList"></div>
 </div>
-<div id="exitScreen" class="overlay" style="z-index:11000;"><div class="lock-box"><h2>Close application?</h2><p id="exitText">Are you sure you want to close MotoTrack Pro?</p><button class="btn btn-danger" onclick="confirmExit()">Yes, close</button><button class="btn btn-outline" style="margin-top:8px" onclick="cancelExit()">No, stay</button></div></div>
+<div id="discardTripConfirm" class="overlay" style="z-index:11001;">
+  <div class="lock-box">
+    <div class="app-confirm-icon">!</div>
+    <h2>Discard Trip?</h2>
+    <p>This trip will not be saved, and your meter reading will remain unchanged.</p>
+    <div class="app-confirm-actions">
+      <button class="btn btn-outline" onclick="cancelDiscardTrip()">Keep Trip</button>
+      <button class="btn btn-danger" onclick="confirmDiscardTrip()">Discard Trip</button>
+    </div>
+  </div>
+</div>
+<div id="exitScreen" class="overlay" style="z-index:11000;"><div class="lock-box"><div class="app-confirm-icon">↗</div><h2>Exit MotoTrack Pro?</h2><p id="exitText">Do you want to close the app?</p><div class="app-confirm-actions"><button class="btn btn-outline" onclick="cancelExit()">Stay in App</button><button class="btn btn-danger" onclick="confirmExit()">Exit App</button></div></div></div>
 <script>
 function cancelExit(){ $('exitScreen').classList.remove('show'); }
 function askExit(){
