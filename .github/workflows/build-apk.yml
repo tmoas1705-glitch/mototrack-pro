@@ -31,6 +31,7 @@ jobs:
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
           keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey || { echo "debug.keystore in the repository is not valid. Upload it again."; exit 1; }
+          echo "ANDROID_OAUTH_SHA1=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep -m1 'SHA1:' | awk '{print $2}')"
           node - <<'JS'
           const fs = require('fs');
           const p = 'android/app/build.gradle';
