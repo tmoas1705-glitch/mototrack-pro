@@ -406,7 +406,7 @@
 <div id="backupPrompt" class="overlay">
   <div class="lock-box" style="text-align:left;">
     <h2 style="text-align:center;">Google Drive Backup</h2>
-    <p style="text-align:center;">Would you like to create an encrypted backup and save it to your selected Google Drive account now?</p>
+    <p style="text-align:center;">Would you like to create an encrypted backup in Google Drive now? When Google asks, select your second Gmail account.</p>
     <button class="btn btn-success" id="driveBackupYes" onclick="backupPromptShare()">Yes, Back Up Now</button>
     <button class="btn btn-outline" style="margin-top:8px;" onclick="backupPromptLater()">No, Not Now</button>
   </div>
@@ -1896,16 +1896,12 @@ async function driveBackupNow() {
     if (!state.profileDone || !state.bikeNo || normMobile(state.mobile).length < 10) throw new Error('Complete your bike profile and mobile number first.');
     const code = await makeBackup();
     const token = await driveAuthorize();
-    const accountResponse = await driveApi('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', token);
-    const account = await accountResponse.json();
-    const email = account.user && account.user.emailAddress || '';
     await driveSaveBackup(token, code);
     state.lastBackup = Date.now();
     state.driveLastBackup = state.lastBackup;
-    state.driveBackupEmail = email;
     persistState();
     renderAll();
-    alert('Encrypted backup saved successfully to Google Drive' + (email ? ' (' + email + ')' : '') + '.');
+    alert('Encrypted backup saved successfully to the Google Drive account you selected.');
   } catch (e) {
     alert('Google Drive backup failed: ' + ((e && e.message) || e));
   } finally {
