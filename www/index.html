@@ -1215,6 +1215,7 @@ async function refreshRate() {
   rateEdited = false;
   $('fuelRateInput').value = state.rateValue;
   previewFuelCalc();
+  if (unlocked && state.profileDone) setTimeout(checkBackupDue, 250);
 }
 
 function scheduleMidnight() {
@@ -1856,7 +1857,9 @@ async function driveAuthorize() {
   return result.accessToken;
 }
 async function driveApi(url, token, options) {
-  const response = await fetch(url, Object.assign({ headers: Object.assign({ Authorization: 'Bearer ' + token }, (options && options.headers) || {}) }, options || {}));
+  const requestOptions = Object.assign({}, options || {});
+  requestOptions.headers = Object.assign({ Authorization: 'Bearer ' + token }, (options && options.headers) || {});
+  const response = await fetch(url, requestOptions);
   if (!response.ok) {
     let detail = '';
     try { const j = await response.json(); detail = j.error && j.error.message || ''; } catch (e) {}
@@ -1921,11 +1924,12 @@ async function driveRestoreNow() {
     if (!existing) throw new Error('No MotoTrack backup file was found in this Google Drive account.');
     const response = await driveApi('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(existing.id) + '?alt=media', token);
     const code = await response.text();
-    await restoreFromCode(code, state.bikeNo, state.mobile);
-    state.driveBackupEmail = state.driveBackupEmail || '';
+    const bike = state.bikeNo, mobile = state.mobile;
+    await restoreFromCode(code, bike, mobile);
     persistState();
     renderAll();
-    alert('Your Google Drive backup has been restored successfully.');
+    alert('Your Google Drive backup has been restored successfully. Enter your app password to continue.');
+    lockNow();
   } catch (e) {
     alert('Google Drive restore failed: ' + ((e && e.message) || e));
   } finally {
@@ -2608,7 +2612,6 @@ function renderAll() {
   renderReport();
   renderRideStats();
   if ($('tripHistoryScreen') && $('tripHistoryScreen').classList.contains('show')) renderTripHistory();
-  $('remindToggle').checked = !!state.backupRemind;
   $('aboutText').innerHTML = 'MotoTrack Pro<br>Version ' + APP_VERSION + '<br>Owner: ' + (state.ownerName || '-') + '<br>Bike: ' + (state.bikeNo || '-');
   $('backupNote').textContent = state.driveLastBackup ? 'Last Google Drive backup: ' + new Date(state.driveLastBackup).toLocaleString() + (state.driveBackupEmail ? ' (' + state.driveBackupEmail + ')' : '') : (state.lastBackup ? 'Last encrypted backup code made: ' + new Date(state.lastBackup).toLocaleString() : 'No Google Drive backup made yet.');
   $('backupBanner').style.display = (state.trips.length + state.fuels.length > 0 && (!state.lastBackup || Date.now() - state.lastBackup > 7 * 86400000)) ? 'block' : 'none';
