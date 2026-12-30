@@ -405,10 +405,10 @@
 </div>
 <div id="backupPrompt" class="overlay">
   <div class="lock-box" style="text-align:left;">
-    <h2 style="text-align:center;">Backup time</h2>
-    <p style="text-align:center;">Share your backup code to WhatsApp (for example to your own number) so your data is safe if you reinstall the app or change phones.</p>
-    <button class="btn btn-success" onclick="backupPromptShare()">Share backup now</button>
-    <button class="btn btn-outline" style="margin-top:8px;" onclick="backupPromptLater()">Later</button>
+    <h2 style="text-align:center;">Google Drive Backup</h2>
+    <p style="text-align:center;">Would you like to create an encrypted backup and save it to your selected Google Drive account now?</p>
+    <button class="btn btn-success" id="driveBackupYes" onclick="backupPromptShare()">Yes, Back Up Now</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="backupPromptLater()">No, Not Now</button>
   </div>
 </div>
 <div id="restoreScreen" class="overlay" style="z-index:9500;">
@@ -689,12 +689,13 @@
     </div>
 
     <div class="card set-sec" id="set-backup" style="display:none;">
-      <div class="card-title"><span>Backup</span></div>
+      <div class="card-title"><span>Google Drive Backup</span></div>
       <div class="log-meta" id="backupNote" style="margin-bottom:10px;"></div>
-      <button class="btn btn-success" onclick="shareBackup()">Send Backup to WhatsApp</button>
-      <button class="btn btn-outline" style="margin-top:8px;" onclick="copyBackup()">Copy Backup Code</button>
-      <label style="margin-top:14px;"><input type="checkbox" id="remindToggle" style="width:auto;margin:0 8px 0 0;vertical-align:middle;" onchange="toggleRemind(this)" /> Remind me to back up at 12:00 AM and 12:00 PM</label>
-      <div class="log-meta" style="margin-top:10px;">"Send Backup to WhatsApp" opens the share menu: choose WhatsApp and then your own number (Message yourself) or any chat. WhatsApp does not allow apps to send messages by themselves, so the app reminds you twice a day and you tap once to send. After reinstalling the app, tap "I already have an account", paste the code and enter the same bike number and mobile number to get all your data back. Anyone who has the code and knows your bike and mobile number can read your data, so keep it private.</div>
+      <button class="btn btn-success" onclick="driveBackupNow()">Back Up to Google Drive</button>
+      <button class="btn btn-outline" style="margin-top:8px;" onclick="driveRestoreNow()">Restore from Google Drive</button>
+      <button class="btn btn-outline" style="margin-top:8px;" onclick="shareBackup()">Share Encrypted Backup Code</button>
+      <button class="btn btn-outline" style="margin-top:8px;" onclick="copyBackup()">Copy Encrypted Backup Code</button>
+      <div class="log-meta" style="margin-top:10px;">MotoTrack creates an encrypted backup only after you confirm. Backups are saved to the Google account you select. No automatic backup runs while the app is closed. Keep your bike number and mobile number safe because they are used to encrypt and restore your backup.</div>
     </div>
 
     <div class="card set-sec" id="set-data" style="display:none;">
@@ -1493,6 +1494,8 @@ const AUTH_KEY = 'mototrack_auth_v1';
 let auth = loadAuth();
 let unlocked = false;
 let hiddenAt = 0;
+let drivePromptShownThisLaunch = false;
+let driveBackupBusy = false;
 
 function loadAuth() { try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch (e) { return null; } }
 function saveAuth() { try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (e) {} }
@@ -1726,6 +1729,7 @@ function unlockApp() {
   if (!state.profileDone) showSetup();
   setTimeout(checkBackupDue, 700);
   scheduleBackupReminders();
+  // The Drive prompt is shown only after unlock and only while the app is open.
   // Start the background detector once permissions are granted. It continues while the app is backgrounded or screen is off.
   setTimeout(startAutoTripDetection, 1200);
   if (auth && !auth.rec && !nudged) {
@@ -1842,6 +1846,93 @@ async function restoreFromCode(code, bike, mobile) {
   persistState();
   if (auth) saveAuth();
 }
+
+async function driveAuthorize() {
+  if (!isNative()) throw new Error('Google Drive backup is available in the installed Android app only.');
+  const authPlugin = plugin('DriveAuth');
+  if (!authPlugin || typeof authPlugin.authorize !== 'function') throw new Error('Google Drive authorization is not available in this build.');
+  const result = await authPlugin.authorize();
+  if (!result || !result.accessToken) throw new Error('Google authorization did not return an access token.');
+  return result.accessToken;
+}
+async function driveApi(url, token, options) {
+  const response = await fetch(url, Object.assign({ headers: Object.assign({ Authorization: 'Bearer ' + token }, (options && options.headers) || {}) }, options || {}));
+  if (!response.ok) {
+    let detail = '';
+    try { const j = await response.json(); detail = j.error && j.error.message || ''; } catch (e) {}
+    throw new Error(detail || ('Google Drive request failed (' + response.status + ').'));
+  }
+  return response;
+}
+async function driveFindBackup(token) {
+  const q = encodeURIComponent("name='MotoTrackProBackup.mt1' and trashed=false");
+  const r = await driveApi('https://www.googleapis.com/drive/v3/files?q=' + q + '&spaces=drive&fields=files(id,name,modifiedTime)', token);
+  const j = await r.json();
+  return (j.files && j.files[0]) || null;
+}
+async function driveSaveBackup(token, code) {
+  const existing = await driveFindBackup(token);
+  if (existing) {
+    await driveApi('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(existing.id) + '?uploadType=media', token, { method:'PATCH', headers:{'Content-Type':'text/plain; charset=utf-8'}, body:code });
+    return existing.id;
+  }
+  const boundary = 'mtpro_' + Date.now().toString(36);
+  const metadata = JSON.stringify({ name:'MotoTrackProBackup.mt1', mimeType:'text/plain' });
+  const body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + metadata + '\r\n--' + boundary + '\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n' + code + '\r\n--' + boundary + '--';
+  const r = await driveApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', token, { method:'POST', headers:{'Content-Type':'multipart/related; boundary=' + boundary}, body });
+  const j = await r.json();
+  if (!j.id) throw new Error('Google Drive did not confirm the backup file.');
+  return j.id;
+}
+async function driveBackupNow() {
+  if (driveBackupBusy) return;
+  driveBackupBusy = true;
+  const btn = $('driveBackupYes');
+  if (btn) { btn.disabled = true; btn.textContent = 'Backing Up...'; }
+  try {
+    if (!state.profileDone || !state.bikeNo || normMobile(state.mobile).length < 10) throw new Error('Complete your bike profile and mobile number first.');
+    const code = await makeBackup();
+    const token = await driveAuthorize();
+    const accountResponse = await driveApi('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', token);
+    const account = await accountResponse.json();
+    const email = account.user && account.user.emailAddress || '';
+    await driveSaveBackup(token, code);
+    state.lastBackup = Date.now();
+    state.driveLastBackup = state.lastBackup;
+    state.driveBackupEmail = email;
+    persistState();
+    renderAll();
+    alert('Encrypted backup saved successfully to Google Drive' + (email ? ' (' + email + ')' : '') + '.');
+  } catch (e) {
+    alert('Google Drive backup failed: ' + ((e && e.message) || e));
+  } finally {
+    driveBackupBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = 'Yes, Back Up Now'; }
+  }
+}
+async function driveRestoreNow() {
+  if (driveBackupBusy) return;
+  if (!state.profileDone || !state.bikeNo || normMobile(state.mobile).length < 10) return alert('Complete your bike profile and mobile number first.');
+  if (!confirm('Restore the latest MotoTrack backup from Google Drive? Your current app data will be replaced.')) return;
+  driveBackupBusy = true;
+  try {
+    const token = await driveAuthorize();
+    const existing = await driveFindBackup(token);
+    if (!existing) throw new Error('No MotoTrack backup file was found in this Google Drive account.');
+    const response = await driveApi('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(existing.id) + '?alt=media', token);
+    const code = await response.text();
+    await restoreFromCode(code, state.bikeNo, state.mobile);
+    state.driveBackupEmail = state.driveBackupEmail || '';
+    persistState();
+    renderAll();
+    alert('Your Google Drive backup has been restored successfully.');
+  } catch (e) {
+    alert('Google Drive restore failed: ' + ((e && e.message) || e));
+  } finally {
+    driveBackupBusy = false;
+  }
+}
+
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
   try {
@@ -1957,34 +2048,27 @@ function backupDue() {
   return (state.lastBackup || 0) < slot && (state.backupSnoozeSlot || 0) < slot;
 }
 function checkBackupDue() {
-  if (unlocked && backupDue() && !$('backupPrompt').classList.contains('show')) $('backupPrompt').classList.add('show');
+  if (!unlocked || !state.profileDone || drivePromptShownThisLaunch) return;
+  drivePromptShownThisLaunch = true;
+  if (!$('backupPrompt').classList.contains('show')) $('backupPrompt').classList.add('show');
 }
 function backupPromptLater() {
-  state.backupSnoozeSlot = lastSlot(Date.now());
-  persistState();
   $('backupPrompt').classList.remove('show');
 }
 async function backupPromptShare() {
   $('backupPrompt').classList.remove('show');
-  await shareBackup();
+  await driveBackupNow();
 }
 async function scheduleBackupReminders() {
+  // Drive backups are user-confirmed only while the app is open. Cancel legacy scheduled reminders.
   try {
     const ln = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
-    if (!ln) return;
-    await ln.cancel({ notifications: [{ id: 9001 }, { id: 9002 }] });
-    if (!state.backupRemind) return;
-    const st = await ln.checkPermissions();
-    if (st && st.display !== 'granted') {
-      const r = await ln.requestPermissions();
-      if (!r || r.display !== 'granted') return;
-    }
-    const mk = (id, hour) => ({ id, title: 'MotoTrack backup time', body: 'Tap to open the app and share your backup code to WhatsApp.', smallIcon: 'ic_tracking', schedule: { on: { hour, minute: 0 }, allowWhileIdle: true } });
-    await ln.schedule({ notifications: [mk(9001, 0), mk(9002, 12)] });
+    if (ln && typeof ln.cancel === 'function') await ln.cancel({ notifications: [{ id: 9001 }, { id: 9002 }] });
   } catch (e) {}
 }
 function toggleRemind(cb) {
-  state.backupRemind = cb.checked;
+  state.backupRemind = false;
+  cb.checked = false;
   persistState();
   scheduleBackupReminders();
 }
@@ -2499,6 +2583,7 @@ function renderAll() {
   $('hdName').textContent = state.ownerName || 'Set up your profile';
   $('bikeHeader').textContent = state.bikeNo || 'No bike added';
   $('hdVer').textContent = APP_VERSION;
+  $('lockVersion').textContent = 'Version ' + APP_VERSION;
   renderAvatar();
   $('headerMeterBadge').textContent = `${state.currentMeter.toFixed(2)} km`;
   $('currentMeterDisplay').textContent = `${state.currentMeter.toFixed(2)} km`;
@@ -2525,7 +2610,7 @@ function renderAll() {
   if ($('tripHistoryScreen') && $('tripHistoryScreen').classList.contains('show')) renderTripHistory();
   $('remindToggle').checked = !!state.backupRemind;
   $('aboutText').innerHTML = 'MotoTrack Pro<br>Version ' + APP_VERSION + '<br>Owner: ' + (state.ownerName || '-') + '<br>Bike: ' + (state.bikeNo || '-');
-  $('backupNote').textContent = state.lastBackup ? 'Last backup code made: ' + new Date(state.lastBackup).toLocaleString() : 'No backup code made yet.';
+  $('backupNote').textContent = state.driveLastBackup ? 'Last Google Drive backup: ' + new Date(state.driveLastBackup).toLocaleString() + (state.driveBackupEmail ? ' (' + state.driveBackupEmail + ')' : '') : (state.lastBackup ? 'Last encrypted backup code made: ' + new Date(state.lastBackup).toLocaleString() : 'No Google Drive backup made yet.');
   $('backupBanner').style.display = (state.trips.length + state.fuels.length > 0 && (!state.lastBackup || Date.now() - state.lastBackup > 7 * 86400000)) ? 'block' : 'none';
   $('cfgRate').value = state.defaultRate;
   renderRate();
