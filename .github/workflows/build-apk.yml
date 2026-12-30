@@ -42,6 +42,7 @@ jobs:
           @CapacitorPlugin(name = "DriveAuth", requestCodes = { DriveAuthPlugin.REQUEST_AUTHORIZE })
           public class DriveAuthPlugin extends Plugin {
               static final int REQUEST_AUTHORIZE = 7412;
+              private String pendingCallId;
               private static final String DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
               @PluginMethod
@@ -61,6 +62,7 @@ jobs:
                   }
                   if (result.hasResolution()) {
                       try {
+                          pendingCallId = call.getCallbackId();
                           saveCall(call);
                           getActivity().startIntentSenderForResult(
                               result.getPendingIntent().getIntentSender(), REQUEST_AUTHORIZE,
@@ -88,7 +90,8 @@ jobs:
               protected void handleOnActivityResult(int requestCode, int resultCode, Intent data) {
                   super.handleOnActivityResult(requestCode, resultCode, data);
                   if (requestCode != REQUEST_AUTHORIZE) return;
-                  PluginCall call = getSavedCall();
+                  PluginCall call = getBridge().getSavedCall(pendingCallId);
+                  pendingCallId = null;
                   if (call == null) return;
                   if (resultCode != Activity.RESULT_OK || data == null) {
                       call.reject("Google Drive permission was cancelled.");
