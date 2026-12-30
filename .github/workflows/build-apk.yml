@@ -49,6 +49,7 @@ jobs:
               public void authorize(PluginCall call) {
                   AuthorizationRequest request = AuthorizationRequest.builder()
                       .setRequestedScopes(Arrays.asList(new Scope(DRIVE_FILE_SCOPE)))
+                      .setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT)
                       .build();
                   Identity.getAuthorizationClient(getActivity()).authorize(request)
                       .addOnSuccessListener(getActivity(), result -> handleAuthorization(call, result))
