@@ -576,7 +576,7 @@
         <div><label>Rate (PKR / Liter)</label><input type="number" inputmode="decimal" id="fuelRateInput" value="315" min="1" step="0.01" oninput="rateTyped(); previewFuelCalc()" onchange="persistFuelRate()" /></div>
         <div><label>Odometer at Refill (km)</label><input type="number" id="fuelMeterInput" step="0.01" /></div>
       </div>
-      <p class="fuel-rate-hint">The latest fetched rate fills this field automatically. You can edit it manually; your rate is saved on this device and reused.</p>
+      <p class="fuel-rate-hint">The latest notified rate fills this field automatically. You can edit it manually; your rate is saved on this device and reused. Pump prices may vary by location.</p><small class="fuel-rate-hint">Data: <a href="https://oilprices.pk" target="_blank" rel="noopener">OilPrices.pk</a> — OGRA-notified price data (CC BY 4.0).</small>
     </div>
     <label>Date &amp; Time</label>
     <input type="datetime-local" id="fuelDateInput" />
@@ -1147,7 +1147,7 @@ function renderRate() {
   const note = $('rateNote');
   if (note) {
     if (state.rateSource === 'live' && state.rateDay === todayStr()) {
-      note.textContent = 'Auto-updated: Rs ' + rate.toFixed(2) + '/L' + (state.rateAsOf ? ' • Effective ' + state.rateAsOf : '') + ' • Source: ' + (state.rateProvider || 'Pakistan fuel-price source');
+      note.textContent = 'Auto-updated: Rs ' + rate.toFixed(2) + '/L' + (state.rateAsOf ? ' • Effective ' + state.rateAsOf : '') + ' • Source: ' + (state.rateProvider || 'Pakistan fuel-price source') + ' • National notified rate; pump freight may vary';
     } else if (state.rateSource === 'manual') {
       note.textContent = 'Manual rate saved: Rs ' + rate.toFixed(2) + '/L. Automatic refresh will resume when a new rate is due.';
     } else {
@@ -1168,6 +1168,14 @@ function pageText(html) {
   return String(html).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
 }
 const RATE_SOURCES = [
+  { name: 'OilPrices.pk (OGRA notified)', url: 'https://oilprices.pk/api/latest', parse: t => {
+    try {
+      const j = JSON.parse(t);
+      const p = (j.products || []).find(x => /Motor Spirit\s*\(Petrol\)/i.test(x.product || ''));
+      return p && Number(p.pricePkr) >= 100 && Number(p.pricePkr) <= 800
+        ? { value: Number(p.pricePkr), asOf: j.effectiveDate || '' } : null;
+    } catch (e) { return null; }
+  } },
   { name: 'PakWheels', url: 'https://www.pakwheels.com/petroleum-prices-in-pakistan', parse: t => {
     const m = t.match(/Petrol Price in Pakistan is Rs\.?\s*([0-9]{3}(?:\.[0-9]{1,2})?)/i) || t.match(/Petrol \(Super\)\s*PKR\s*[0-9.]+\s*PKR\s*([0-9]{3}(?:\.[0-9]{1,2})?)/i);
     const d = t.match(/w\.e\.f\.?\s*([0-9]{1,2}[- ][A-Za-z]+[- ][0-9]{4})/i);
@@ -1195,7 +1203,7 @@ async function fetchLiveRate(silent) {
       if (res && res.value >= 100 && res.value <= 800) {
         const v = res.value;
         state.rateValue = v; state.rateDay = todayStr(); state.defaultRate = v;
-        state.rateSource = 'live'; state.rateAsOf = res.asOf; state.rateFetchedAt = Date.now();
+        state.rateSource = 'live'; state.rateAsOf = res.asOf; state.rateProvider = src.name; state.rateFetchedAt = Date.now();
         if (!silent || !rateEdited) { $('fuelRateInput').value = v; rateEdited = false; }
         persistState(); renderAll();
         $('rateNote').textContent = 'Live rate found: Rs ' + v.toFixed(2) + ' (' + src.name + (res.asOf ? ', as of ' + res.asOf : '') + ')';
