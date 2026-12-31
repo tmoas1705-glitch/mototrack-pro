@@ -446,6 +446,7 @@
     </div>
     <div class="lock-err" id="suErr"></div>
     <button class="btn btn-primary" id="suBtn" onclick="submitSetup()">Create Profile</button>
+    <button class="btn btn-success" id="suDriveRestoreBtn" style="margin-top:10px;" onclick="restoreDriveFromSetup()">Restore from Google Drive</button>
     <button class="btn btn-outline" id="suRestoreBtn" style="margin-top:10px;" onclick="showRestore()">I already have an account: restore my data</button>
   </div>
 </div>
@@ -1999,7 +2000,37 @@ async function shareBackup() {
     state.lastBackup = Date.now(); persistState(); renderAll();
   } catch (e) { alert('Could not create the backup: ' + ((e && e.message) || e)); }
 }
-function showRestore() { $('rsErr').textContent = ''; $('restoreScreen').classList.add('show'); }
+async function restoreDriveFromSetup() {
+  if (driveBackupBusy) return;
+  const bike = $('suBike').value.trim().toUpperCase();
+  const mobile = $('suMobile').value.replace(/[^0-9+]/g, '');
+  if (!normBike(bike)) { $('suErr').textContent = 'Enter your bike registration number first.'; return; }
+  if (normMobile(mobile).length < 10) { $('suErr').textContent = 'Enter your mobile number first.'; return; }
+  if (!confirm('Restore the latest MotoTrack backup from Google Drive? The backup data will replace the current app data.')) return;
+  const btn = $('suDriveRestoreBtn');
+  driveBackupBusy = true;
+  btn.disabled = true; btn.textContent = 'Connecting to Google Drive...';
+  $('suErr').textContent = '';
+  try {
+    const token = await driveAuthorize();
+    const existing = await driveFindBackup(token);
+    if (!existing) throw new Error('No MotoTrack backup file was found in this Google Drive account.');
+    const response = await driveApi('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(existing.id) + '?alt=media', token);
+    const code = await response.text();
+    await restoreFromCode(code, bike, mobile);
+    persistState();
+    $('setupScreen').classList.remove('show');
+    renderAll();
+    alert('Your Google Drive backup has been restored successfully. Enter your app password to continue.');
+    showLock();
+  } catch (e) {
+    $('suErr').textContent = 'Google Drive restore failed: ' + ((e && e.message) || e);
+  } finally {
+    driveBackupBusy = false;
+    btn.disabled = false; btn.textContent = 'Restore from Google Drive';
+  }
+}
+function showRestore() { $('rsErr').textContent = ''; $('rsBike').value = $('suBike').value || ''; $('rsMobile').value = $('suMobile').value || ''; $('restoreScreen').classList.add('show'); }
 function hideRestore() { $('restoreScreen').classList.remove('show'); }
 async function pasteBackup() {
   try { $('rsCode').value = await navigator.clipboard.readText(); }
