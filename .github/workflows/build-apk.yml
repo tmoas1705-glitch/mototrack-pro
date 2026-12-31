@@ -214,7 +214,7 @@ jobs:
           const sharp = require('sharp');
           const fs = require('fs');
           const path = require('path');
-          const G = `<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g>`;
+          const G = `<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"><circle cx="45" cy="84" r="24"/><circle cx="155" cy="84" r="24"/><circle cx="45" cy="84" r="4" fill="#fff" stroke="none"/><circle cx="155" cy="84" r="4" fill="#fff" stroke="none"/><path d="M45 84 76 84 96 49 127 49 155 84M76 84 96 49 116 84H45M116 84h39M127 49l9-21h18M136 28l19 56M96 49l-9-12h28l12 12M103 59h19l-5 15H98z" /><path d="M87 37 78 31h22" stroke-width="6"/></g>`;
           const res = 'android/app/src/main/res';
           const dens = { mdpi: [48, 108], hdpi: [72, 162], xhdpi: [96, 216], xxhdpi: [144, 324], xxxhdpi: [192, 432] };
           const wrap = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">${inner}</svg>`;
