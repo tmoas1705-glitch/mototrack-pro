@@ -166,6 +166,12 @@
   .ride-route b { color:var(--text); }
   .rp-table th, .rp-table td { vertical-align:top; }
   .tyre-position-note { color:var(--muted); font-size:11px; margin-top:4px; }
+  .password-field { position:relative; display:flex; align-items:center; width:100%; margin-bottom:10px; }
+  .password-field input { flex:1; min-width:0; padding-right:52px; margin-bottom:0; }
+  .password-eye { position:absolute; right:5px; top:50%; transform:translateY(-50%); width:40px; height:38px; display:flex; align-items:center; justify-content:center; border:0; border-radius:9px; background:transparent; color:#8fc8e8; cursor:pointer; font-size:19px; }
+  .password-eye:focus-visible { outline:2px solid var(--primary); outline-offset:1px; }
+  .field-attention { border-color:#fbbf24 !important; box-shadow:0 0 0 3px rgba(251,191,36,.25) !important; animation:fieldPulse .8s ease 2; }
+  @keyframes fieldPulse { 50% { background:#1d2b40; } }
 
   /* MotoTrack Pro — Premium UI refresh (presentation only) */
   :root {
@@ -353,9 +359,8 @@
       </div>
     </div>
     <input type="text" id="lockRec" placeholder="Recovery code (XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" style="display:none;" />
-    <input type="password" id="lockPass1" placeholder="Password" autocomplete="off" />
-    <input type="password" id="lockPass2" placeholder="Enter password again" autocomplete="off" style="display:none;" />
-    <button class="btn btn-outline btn-sm" id="showPassBtn" style="margin-bottom:10px;" onclick="toggleShowPass()">Show password</button>
+    <div class="password-field"><input type="password" id="lockPass1" placeholder="Password" autocomplete="off" /><button type="button" class="password-eye" id="showPassBtn" aria-label="Show password" title="Show password" onclick="toggleShowPass()">◉</button></div>
+    <div class="password-field" id="lockPass2Wrap" style="display:none;"><input type="password" id="lockPass2" placeholder="Enter password again" autocomplete="off" /><button type="button" class="password-eye" id="showPassBtn2" aria-label="Show password" title="Show password" onclick="toggleShowPass()">◉</button></div>
     <div class="lock-err" id="lockErr"></div>
     <button class="btn btn-primary" id="lockBtn" onclick="submitLock()">Login</button>
     <button class="btn btn-warning" id="bioBtn" style="margin-top:8px;display:none;padding:16px;font-size:15px;" onclick="tryBiometric()">Login with Fingerprint / Face</button>
@@ -441,8 +446,8 @@
     <label>Average mileage (km per litre)</label><input type="text" inputmode="decimal" id="suMileage" placeholder="e.g. 40" />
     <label>Current meter reading (km)</label><input type="text" inputmode="decimal" id="suMeter" placeholder="e.g. 12500 (0 for a new bike)" />
     <div id="suPassBox">
-      <label>Password (4+ characters, letter, number & symbol)</label><input type="password" id="suPass1" autocomplete="off" />
-      <label>Confirm password</label><input type="password" id="suPass2" autocomplete="off" />
+      <label>Password (4+ characters, letter, number & symbol)</label><div class="password-field"><input type="password" id="suPass1" autocomplete="off" /><button type="button" class="password-eye" id="suEye1" aria-label="Show password" title="Show password" onclick="toggleSetupPass()">◉</button></div>
+      <label>Confirm password</label><div class="password-field"><input type="password" id="suPass2" autocomplete="off" /><button type="button" class="password-eye" id="suEye2" aria-label="Show password" title="Show password" onclick="toggleSetupPass()">◉</button></div>
     </div>
     <div class="lock-err" id="suErr"></div>
     <button class="btn btn-primary" id="suBtn" onclick="submitSetup()">Create Profile</button>
@@ -1569,11 +1574,12 @@ function setLockUI(o) {
   $('recBox').style.display = o.rec ? 'block' : 'none';
   $('lockRec').style.display = o.recInput ? 'block' : 'none';
   $('lockPass1').style.display = o.p1 ? 'block' : 'none';
-  $('lockPass2').style.display = o.p2 ? 'block' : 'none';
+  $('lockPass2Wrap').style.display = o.p2 ? 'flex' : 'none';
   $('lockPass1').placeholder = o.p1ph || 'Password';
   $('lockPass1').type = 'password'; $('lockPass2').type = 'password';
-  $('showPassBtn').textContent = 'Show password';
-  $('showPassBtn').style.display = o.p1 ? 'block' : 'none';
+  $('showPassBtn').textContent = '◉'; $('showPassBtn').setAttribute('aria-label','Show password'); $('showPassBtn').title = 'Show password';
+  $('showPassBtn2').textContent = '◉'; $('showPassBtn2').setAttribute('aria-label','Show password'); $('showPassBtn2').title = 'Show password';
+  $('showPassBtn').style.display = o.p1 ? 'flex' : 'none';
   $('lockBtn').style.display = o.btn ? 'block' : 'none';
   $('lockBtn').textContent = o.btn || '';
   $('forgotBtn').style.display = o.forgot ? 'block' : 'none';
@@ -1586,7 +1592,14 @@ function setLockUI(o) {
 function toggleShowPass() {
   const t = $('lockPass1').type === 'password' ? 'text' : 'password';
   $('lockPass1').type = t; $('lockPass2').type = t;
-  $('showPassBtn').textContent = t === 'text' ? 'Hide password' : 'Show password';
+  const icon = t === 'text' ? '◎' : '◉', label = t === 'text' ? 'Hide password' : 'Show password';
+  ['showPassBtn','showPassBtn2'].forEach(id => { $(id).textContent = icon; $(id).setAttribute('aria-label',label); $(id).title = label; });
+}
+function toggleSetupPass() {
+  const t = $('suPass1').type === 'password' ? 'text' : 'password';
+  $('suPass1').type = t; $('suPass2').type = t;
+  const icon = t === 'text' ? '◎' : '◉', label = t === 'text' ? 'Hide password' : 'Show password';
+  ['suEye1','suEye2'].forEach(id => { $(id).textContent = icon; $(id).setAttribute('aria-label',label); $(id).title = label; });
 }
 
 function showSetup() {
@@ -2004,8 +2017,15 @@ async function restoreDriveFromSetup() {
   if (driveBackupBusy) return;
   const bike = $('suBike').value.trim().toUpperCase();
   const mobile = $('suMobile').value.replace(/[^0-9+]/g, '');
-  if (!normBike(bike)) { $('suErr').textContent = 'Enter your bike registration number first.'; return; }
-  if (normMobile(mobile).length < 10) { $('suErr').textContent = 'Enter your mobile number first.'; return; }
+  const guideToField = (id, message) => {
+    $('suErr').textContent = message;
+    document.querySelectorAll('#setupScreen .field-attention').forEach(el => el.classList.remove('field-attention'));
+    const field = $(id); field.classList.add('field-attention'); field.focus({preventScroll:true});
+    field.scrollIntoView({behavior:'smooth',block:'center'});
+    field.addEventListener('input', () => field.classList.remove('field-attention'), {once:true});
+  };
+  if (!normBike(bike)) { guideToField('suBike','Please enter your Bike Registration Number here first.'); return; }
+  if (normMobile(mobile).length < 10) { guideToField('suMobile','Please enter your Mobile Number here first.'); return; }
   if (!confirm('Restore the latest MotoTrack backup from Google Drive? The backup data will replace the current app data.')) return;
   const btn = $('suDriveRestoreBtn');
   driveBackupBusy = true;
@@ -2778,8 +2798,9 @@ function qdDraw(){
  const ys=document.getElementById('qdYearSelect');
  if(!ys.options.length){
    const current=new Date().getFullYear();
-   for(let y=current+10;y>=1900;y--){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}
+   for(let y=current+20;y>=1900;y--){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}
  }
+ if (!Array.from(ys.options).some(o=>o.value===String(qdYear))) { const o=document.createElement('option'); o.value=String(qdYear); o.textContent=String(qdYear); ys.appendChild(o); }
  ys.value=String(qdYear);
  let g=document.getElementById('qdGrid');g.innerHTML='';
  ['S','M','T','W','T','F','S'].forEach(x=>{let a=document.createElement('span');a.textContent=x;g.appendChild(a);});
