@@ -541,6 +541,7 @@
     </div>
     <div id="lastTripBanner" class="banner ok" style="display:none;"></div>
     <p id="autoTripStatus" class="log-meta" style="margin:0 0 10px;line-height:1.45;">Automatic ride detection starts after login. Allow Location “All the time” and keep notifications enabled.</p>
+    <button id="autoSettingsBtn" class="btn btn-outline btn-sm" style="display:none;width:auto;margin:0 0 10px;" onclick="openAutoTripSettings()">Open Location Settings</button>
 
     <div id="tripStartPanel">
       <div class="route">
@@ -906,9 +907,20 @@ async function ensureNotifPermission() {
 let autoBgWatcherId = null, autoGpsWatchId = null;
 let autoLastFix = null, autoMovingSamples = 0, autoStartBusy = false, autoLastStartAt = 0;
 let autoRetryTimer = null, autoWatcherStarting = false;
+async function openAutoTripSettings() {
+  try {
+    const bg = bgPlugin();
+    if (bg && typeof bg.openSettings === 'function') await bg.openSettings();
+    else alert('Open Android Settings → Apps → MotoTrack Pro → Permissions → Location, then choose Allow all the time and enable Notifications.');
+  } catch (e) {
+    alert('Please open Android Settings → Apps → MotoTrack Pro → Permissions → Location and choose Allow all the time.');
+  }
+}
 function setAutoTripStatus(message, warning) {
   const el = $('autoTripStatus');
   if (el) { el.textContent = message; el.style.color = warning ? 'var(--warning)' : 'var(--muted)'; }
+  const settings = $('autoSettingsBtn');
+  if (settings) settings.style.display = warning ? 'inline-block' : 'none';
 }
 function resetAutoMotion() { autoLastFix = null; autoMovingSamples = 0; }
 function scheduleAutoTripRetry(delay) {
@@ -942,12 +954,12 @@ function handleAutoTripFix(loc) {
     startTrip().catch(() => {}).finally(() => { autoStartBusy = false; resetAutoMotion(); });
   }
 }
-function startAutoTripDetection() {
+async function startAutoTripDetection() {
   if (!unlocked || state.activeTrip || autoBgWatcherId || autoWatcherStarting || autoGpsWatchId !== null) return;
   if (autoRetryTimer) { clearTimeout(autoRetryTimer); autoRetryTimer = null; }
   autoWatcherStarting = true;
   setAutoTripStatus('Enabling automatic ride detection…');
-  ensureNotifPermission();
+  await ensureNotifPermission();
   const bg = bgPlugin();
   if (bg) {
     try {
