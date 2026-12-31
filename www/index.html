@@ -380,6 +380,21 @@
   </div>
 </div>
 
+<div id="manualTripScreen" class="overlay" style="z-index:9700;">
+  <div class="lock-box" style="text-align:left;">
+    <h2 style="text-align:center;">Add Manual Trip</h2>
+    <p>Enter a trip you forgot to start recording. Distance will be added to your current meter reading.</p>
+    <label>Trip Date</label><input type="date" id="manualTripDate" />
+    <label>Origin</label><input type="text" id="manualTripFrom" placeholder="Enter starting location" />
+    <label>Destination</label><input type="text" id="manualTripTo" placeholder="Enter destination" />
+    <label>Distance (KM)</label><input type="number" id="manualTripKm" inputmode="decimal" min="0.01" step="0.01" placeholder="e.g. 18.5" />
+    <div class="log-meta" id="manualTripMeterPreview" style="margin:2px 0 12px;"></div>
+    <div class="lock-err" id="manualTripError"></div>
+    <button class="btn btn-success" onclick="saveManualTrip()">Save Trip &amp; Update Meter</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="closeManualTrip()">Cancel</button>
+  </div>
+</div>
+
 <div id="tripSummary" class="overlay">
   <div class="lock-box" style="text-align:left;">
     <h2 style="text-align:center;">Trip Summary</h2>
@@ -471,19 +486,7 @@
   <div class="hd-top">
     <div class="brand">
       <div class="logo">
-        <svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MotoTrack Pro premium motorcycle logo">
-          <defs><linearGradient id="lgh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#56d4ff"/><stop offset="1" stop-color="#075985"/></linearGradient></defs>
-          <rect width="108" height="108" rx="27" fill="url(#lgh)"/>
-          <circle cx="54" cy="54" r="43" fill="none" stroke="#d9f5ff" stroke-opacity=".22" stroke-width="1.5"/>
-          <g fill="none" stroke="#f4fbff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="29" cy="72" r="13.5"/><circle cx="29" cy="72" r="3.2" fill="#f4fbff" stroke="none"/>
-            <circle cx="79" cy="72" r="13.5"/><circle cx="79" cy="72" r="3.2" fill="#f4fbff" stroke="none"/>
-            <path d="M29 72 43 53 60 53 79 72M43 53 51 72 29 72M51 72h17M60 53l8-12h8M68 41l11 31"/>
-            <path d="M43 53 38 45h15l8 8M48 45l7-7h13l8 3M39 45l-7-5"/>
-            <path d="M48 58h12l-3 10H46z" fill="#d9f5ff" fill-opacity=".18"/>
-          </g>
-          <path d="M47 34h20" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>
-        </svg>
+        <svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="MotoTrack Pro"><defs><linearGradient id="lgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#lgl)"/><g transform="translate(54 56) scale(0.5) translate(-95 -70)"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g></g></svg>
       </div>
       <h1>MotoTrack Pro<small id="hdVer"></small></h1>
     </div>
@@ -537,6 +540,7 @@
       <div style="margin-top:8px;"><button class="btn btn-warning btn-sm" onclick="requestGps()">Check / Request GPS</button></div>
     </div>
     <div id="lastTripBanner" class="banner ok" style="display:none;"></div>
+    <p id="autoTripStatus" class="log-meta" style="margin:0 0 10px;line-height:1.45;">Automatic ride detection starts after login. Allow Location “All the time” and keep notifications enabled.</p>
 
     <div id="tripStartPanel">
       <div class="route">
@@ -557,6 +561,7 @@
         <button class="btn btn-outline" onclick="cancelTrip()">Cancel</button>
       </div>
     </div>
+    <button class="btn btn-outline" id="manualTripBtn" style="margin-top:10px;" onclick="openManualTrip()">＋ Add Manual Trip</button>
   </div>
 </div>
 
@@ -900,13 +905,25 @@ async function ensureNotifPermission() {
 // sampling while the app is in the background (subject to Android permissions).
 let autoBgWatcherId = null, autoGpsWatchId = null;
 let autoLastFix = null, autoMovingSamples = 0, autoStartBusy = false, autoLastStartAt = 0;
+let autoRetryTimer = null, autoWatcherStarting = false;
+function setAutoTripStatus(message, warning) {
+  const el = $('autoTripStatus');
+  if (el) { el.textContent = message; el.style.color = warning ? 'var(--warning)' : 'var(--muted)'; }
+}
 function resetAutoMotion() { autoLastFix = null; autoMovingSamples = 0; }
+function scheduleAutoTripRetry(delay) {
+  if (autoRetryTimer) clearTimeout(autoRetryTimer);
+  autoRetryTimer = setTimeout(() => {
+    autoRetryTimer = null;
+    if (unlocked && !state.activeTrip) startAutoTripDetection();
+  }, delay || 15000);
+}
 function handleAutoTripFix(loc) {
   if (!loc || state.activeTrip || autoStartBusy || starting) { if (state.activeTrip) resetAutoMotion(); return; }
   const lat = Number(loc.latitude), lon = Number(loc.longitude);
   const accuracy = Number(loc.accuracy || 0);
   const ts = Number(loc.time || loc.timestamp || Date.now());
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || (accuracy && accuracy > 35)) { resetAutoMotion(); return; }
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || (accuracy && accuracy > 65)) { resetAutoMotion(); return; }
   if (!autoLastFix) { autoLastFix = {lat,lon,ts}; return; }
   const dt = Math.max(0.5, (ts - autoLastFix.ts) / 1000);
   const moved = haversineKm(autoLastFix.lat, autoLastFix.lon, lat, lon) * 1000;
@@ -914,43 +931,89 @@ function handleAutoTripFix(loc) {
   const reportedSpeed = Number(loc.speed);
   const speedKmh = Number.isFinite(reportedSpeed) && reportedSpeed > 0.5 ? reportedSpeed * 3.6 : calculatedSpeed * 3.6;
   autoLastFix = {lat,lon,ts};
-  // Require sustained road speed and real displacement to avoid GPS drift.
-  if (speedKmh >= 10 && moved >= 5 && dt <= 20) autoMovingSamples++;
-  else if (speedKmh < 7 || moved < 3) autoMovingSamples = Math.max(0, autoMovingSamples - 1);
+  if (speedKmh >= 9 && moved >= 5 && dt <= 25) autoMovingSamples++;
+  else if (speedKmh < 6.5 || moved < 3) autoMovingSamples = Math.max(0, autoMovingSamples - 1);
   else autoMovingSamples = 0;
-  if (autoMovingSamples >= 2 && Date.now() - autoLastStartAt > 120000) {
+  if (autoMovingSamples >= 3 && Date.now() - autoLastStartAt > 120000) {
     autoStartBusy = true; autoLastStartAt = Date.now(); autoMovingSamples = 0;
     const startInput = $('startLocInput');
     if (startInput) startInput.dataset.manual = '';
+    setAutoTripStatus('Bike movement detected. Starting trip…');
     startTrip().catch(() => {}).finally(() => { autoStartBusy = false; resetAutoMotion(); });
   }
 }
 function startAutoTripDetection() {
-  if (!unlocked || state.activeTrip || autoBgWatcherId || autoGpsWatchId !== null) return;
-  // Ask for notification permission while the app is visible so Android can keep its tracking notification active.
+  if (!unlocked || state.activeTrip || autoBgWatcherId || autoWatcherStarting || autoGpsWatchId !== null) return;
+  if (autoRetryTimer) { clearTimeout(autoRetryTimer); autoRetryTimer = null; }
+  autoWatcherStarting = true;
+  setAutoTripStatus('Enabling automatic ride detection…');
   ensureNotifPermission();
   const bg = bgPlugin();
   if (bg) {
     try {
       autoBgWatcherId = 'pending';
       const result = bg.addWatcher({
-        backgroundTitle: 'MotoTrack Auto Trip Detection',
-        backgroundMessage: 'Detecting bike movement to start your trip automatically.',
+        backgroundTitle: 'MotoTrack Pro — Auto Ride Detection',
+        backgroundMessage: 'Auto ride detection is active. Keep this notification enabled for background tracking.',
         requestPermissions: true, stale: false, distanceFilter: 5
       }, (loc, err) => {
-        if (err || !loc) return;
+        if (err) {
+          console.warn('Auto trip location watcher error:', err);
+          autoBgWatcherId = null;
+          setAutoTripStatus(err.code === 'NOT_AUTHORIZED'
+            ? 'Location permission missing. Allow precise location and “Allow all the time” in App Settings.'
+            : 'Location watcher error: ' + (err.message || 'Please check location permissions.'), true);
+          autoWatcherStarting = false;
+          if (err.code !== 'NOT_AUTHORIZED') scheduleAutoTripRetry(20000);
+          return;
+        }
+        if (!loc) return;
+        setAutoTripStatus('Automatic ride detection is active. Keep the MotoTrack tracking notification enabled.');
         handleAutoTripFix(loc);
       });
-      Promise.resolve(result).then(id => { autoBgWatcherId = id; }).catch(() => { autoBgWatcherId = null; });
+      Promise.resolve(result).then(id => {
+        autoWatcherStarting = false;
+        if (autoBgWatcherId === 'pending') autoBgWatcherId = id;
+        else { try { bg.removeWatcher({id}); } catch(e) {} }
+        if (autoBgWatcherId) setAutoTripStatus('Automatic ride detection is active. Keep the MotoTrack tracking notification enabled.');
+      }).catch(e => {
+        autoBgWatcherId = null; autoWatcherStarting = false;
+        console.warn('Could not start background auto detection:', e);
+        setAutoTripStatus('Background tracking could not start. Check Location: Allow all the time, and Notifications.', true);
+        scheduleAutoTripRetry(20000);
+      });
       return;
-    } catch (e) { autoBgWatcherId = null; }
+    } catch (e) {
+      autoBgWatcherId = null;
+      console.warn('Background geolocation unavailable:', e);
+    }
   }
+  autoWatcherStarting = false;
   if (navigator.geolocation) {
+    setAutoTripStatus('Foreground GPS fallback active. Background permission/plugin is unavailable.', true);
     autoGpsWatchId = navigator.geolocation.watchPosition(pos => {
       const c = pos.coords || {};
       handleAutoTripFix({latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy,speed:c.speed,time:pos.timestamp});
-    }, () => {}, {enableHighAccuracy:true,maximumAge:0});
+    }, err => {
+      setAutoTripStatus('GPS error: ' + (err.message || 'Location unavailable.'), true);
+    }, {enableHighAccuracy:true,maximumAge:0});
+  } else {
+    setAutoTripStatus('Location is not available on this device.', true);
+    scheduleAutoTripRetry(20000);
   }
+}
+async function restartAutoTripDetection() {
+  if (!unlocked || state.activeTrip) return;
+  const bg = bgPlugin();
+  if (autoBgWatcherId && autoBgWatcherId !== 'pending' && bg) {
+    const old = autoBgWatcherId; autoBgWatcherId = null;
+    try { await bg.removeWatcher({id:old}); } catch(e) {}
+  } else if (autoBgWatcherId === 'pending') return;
+  if (autoGpsWatchId !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(autoGpsWatchId); autoGpsWatchId = null;
+  }
+  resetAutoMotion();
+  startAutoTripDetection();
 }
 
 function startGpsWatch() {
@@ -2549,6 +2612,49 @@ function renderService() {
   $('svHistory').innerHTML = list.length ? list.map(r => `<div class="tx svc"><div class="tx-top"><span>${SV_TYPES[r.type] || esc(r.type)}</span><span>${r.km.toFixed(0)} km</span></div><div class="tx-sub">${fmtDate(r.ts)}${r.type === 'tyre' && r.serial ? ' • Serial: ' + esc(r.serial) : ''}${r.cost ? ' • ' + r.cost.toFixed(0) + ' PKR' : ''}${r.note ? ' • ' + esc(r.note) : ''}</div><div class="tx-act"><button onclick="editService(${r.id})">Edit</button></div></div>`).join('') : '<p class="log-meta">No service records yet.</p>';
 }
 
+function openManualTrip() {
+  if (state.activeTrip) return alert('Please finish the active GPS trip before adding a manual trip.');
+  $('manualTripDate').value = todayStr();
+  $('manualTripFrom').value = '';
+  $('manualTripTo').value = '';
+  $('manualTripKm').value = '';
+  $('manualTripError').textContent = '';
+  updateManualTripPreview();
+  $('manualTripScreen').classList.add('show');
+}
+function closeManualTrip() { $('manualTripScreen').classList.remove('show'); }
+function updateManualTripPreview() {
+  const km = Number($('manualTripKm').value || 0);
+  $('manualTripMeterPreview').textContent = 'Current meter: ' + Number(state.currentMeter || 0).toFixed(2) + ' km' +
+    (km > 0 ? ' → After saving: ' + (Number(state.currentMeter || 0) + km).toFixed(2) + ' km' : '');
+}
+$('manualTripKm').addEventListener('input', updateManualTripPreview);
+function saveManualTrip() {
+  if (state.activeTrip) { $('manualTripError').textContent = 'Finish the active GPS trip first.'; return; }
+  const from = $('manualTripFrom').value.trim();
+  const to = $('manualTripTo').value.trim();
+  const km = Number($('manualTripKm').value);
+  const dateValue = $('manualTripDate').value || todayStr();
+  if (!from) { $('manualTripError').textContent = 'Please enter the origin.'; return; }
+  if (!to) { $('manualTripError').textContent = 'Please enter the destination.'; return; }
+  if (!Number.isFinite(km) || km <= 0) { $('manualTripError').textContent = 'Please enter a valid distance greater than zero.'; return; }
+  const startMeter = Number(state.currentMeter || 0);
+  const distance = +km.toFixed(2);
+  const endMeter = +(startMeter + distance).toFixed(2);
+  const tripTs = new Date(dateValue + 'T12:00:00').getTime();
+  state.trips.unshift({
+    id: Date.now(), ts: tripTs, date: new Date(tripTs).toLocaleString(),
+    type: 'Start/End Trip', source: 'manual', from, to,
+    startMeter: +startMeter.toFixed(2), endMeter, distance,
+    fuelUsed: +(distance / mpl()).toFixed(2), route: ''
+  });
+  state.currentMeter = endMeter;
+  $('lastTripBanner').style.display = 'block';
+  $('lastTripBanner').textContent = 'Manual trip saved: ' + from + ' → ' + to + ', ' + distance.toFixed(2) + ' km. Meter updated to ' + endMeter.toFixed(2) + ' km.';
+  closeManualTrip();
+  persistState();
+  renderAll();
+}
 /* ---- dedicated, phone-friendly trip history ---- */
 function openTripHistory() { renderTripHistory(); $('tripHistoryScreen').classList.add('show'); }
 function closeTripHistory() { $('tripHistoryScreen').classList.remove('show'); }
@@ -2556,7 +2662,7 @@ function renderTripHistory() {
   const trips = (state.trips || []).filter(t => t.type === 'Start/End Trip').slice().sort((a,b) => entryTime(b)-entryTime(a));
   $('tripHistoryCount').textContent = trips.length + (trips.length === 1 ? ' Trip' : ' Trips');
   $('tripHistoryList').innerHTML = trips.length ? trips.map(t => `<div class="trip-history-card">
-    <div class="trip-history-top"><div><b>${fmtDT(entryTime(t))}</b><div class="log-meta" style="margin-top:3px;">Trip #${t.id}</div></div><div class="trip-history-km">${Number(t.distance||0).toFixed(2)} km</div></div>
+    <div class="trip-history-top"><div><b>${fmtDT(entryTime(t))}</b><div class="log-meta" style="margin-top:3px;">Trip #${t.id}${t.source === 'manual' ? ' • Manual entry' : ''}</div></div><div class="trip-history-km">${Number(t.distance||0).toFixed(2)} km</div></div>
     <div class="trip-history-route"><div class="trip-history-place"><b>From</b>${esc(t.from || 'Location not recorded')}</div><div class="trip-history-place"><b>To</b>${esc(t.to || 'Location not recorded')}</div></div>
     <div class="log-meta">Meter: ${Number(t.startMeter||0).toFixed(2)} → ${Number(t.endMeter||0).toFixed(2)} km</div>
     <div class="tx-act">${t.route ? `<button onclick="viewTripMap(${t.id})">View Map</button>` : ''}<button onclick="editTrip(${t.id})">Edit</button></div>
@@ -2622,6 +2728,8 @@ function exportCSV() {
 }
 
 function renderTripState() {
+  const manualBtn = $('manualTripBtn');
+  if (manualBtn) manualBtn.style.display = state.activeTrip ? 'none' : 'block';
   if (state.activeTrip) {
     $('tripStartPanel').style.display = 'none';
     $('tripActivePanel').style.display = 'block';
@@ -2724,6 +2832,12 @@ $('fuelRateInput').value = state.defaultRate;
 scheduleMidnight();
 $('fuelDateInput').value = nowLocalInput();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { maybeAutoRate(); renderRate(); } });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && unlocked && !state.activeTrip) setTimeout(restartAutoTripDetection, 900);
+});
+window.addEventListener('focus', () => {
+  if (unlocked && !state.activeTrip) setTimeout(restartAutoTripDetection, 900);
+});
 maybeAutoRate();
 migrateData();
 renderAll();
@@ -2845,6 +2959,7 @@ function handleAppBack(){
   if ($('exitScreen').classList.contains('show')) return cancelExit();
   if ($('tripHistoryScreen').classList.contains('show')) return closeTripHistory();
   if ($('quickDate').style.display === 'flex') return qdClose();
+  if ($('manualTripScreen').classList.contains('show')) return closeManualTrip();
   if ($('formScreen').classList.contains('show')) return closeForm();
   if ($('mapScreen').classList.contains('show')) return closeMap();
   if ($('driveMode').style.display === 'block') return hideDrivingMode();
