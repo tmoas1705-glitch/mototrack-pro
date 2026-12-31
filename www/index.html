@@ -343,6 +343,14 @@
     #driveMode .drive-safety {margin-bottom:12px}
   }
 
+  .fuel-rate-panel { margin:0 0 14px; padding:13px; border:1px solid rgba(69,197,245,.28); border-radius:15px; background:linear-gradient(145deg,rgba(28,54,79,.72),rgba(17,34,54,.9)); }
+  .fuel-rate-heading { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .fuel-rate-icon { width:38px; height:38px; display:grid; place-items:center; border-radius:11px; background:rgba(69,197,245,.14); color:#7dd3fc; font-size:20px; font-weight:800; }
+  .fuel-rate-heading b { display:block; color:#edf5ff; font-size:13px; }
+  .fuel-rate-heading small { display:block; margin-top:3px; color:#91a4bd; font-size:11px; line-height:1.35; }
+  .fuel-rate-panel .row { gap:9px; }
+  .fuel-rate-panel input { margin-bottom:0; }
+  .fuel-rate-hint { margin-top:9px; color:#91a4bd; font-size:10.5px; line-height:1.45; }
 </style>
 </head>
 <body>
@@ -564,22 +572,16 @@
 <div id="tab-fuel" class="section">
   <div class="card">
     <div class="card-title"><span>Record Fuel Refill</span></div>
-    <div class="banner ok" id="liveRateBox">
-      <div><b>Petrol rate (Pakistan):</b> Rs <span id="snapRate">315</span>/L</div>
-      <div class="log-meta" id="snapDate"></div>
-      <div class="row" style="margin-top:8px;">
-        <input type="text" inputmode="decimal" id="newRateInput" placeholder="New rate (PKR/L)" style="margin-bottom:0;" />
-        <button class="btn btn-success btn-sm" onclick="saveNewRate()">Save Rate</button>
+    <div class="fuel-rate-panel">
+      <div class="fuel-rate-heading">
+        <span class="fuel-rate-icon">₨</span>
+        <div><b>Current Pump Rate</b><small>Enter the rate shown at your petrol pump.</small></div>
       </div>
-      <div style="margin-top:8px;display:flex;gap:8px;">
-        <button class="btn btn-warning btn-sm" onclick="refreshRate()">Refresh Live Rate</button>
-        <a class="btn btn-outline btn-sm" style="text-align:center;text-decoration:none;display:block;" href="https://www.ogra.org.pk" target="_blank" rel="noopener">Check latest (OGRA)</a>
+      <div class="row">
+        <div><label>Fuel Rate (PKR / Liter)</label><input type="text" inputmode="decimal" id="fuelRateInput" value="315" oninput="rateTyped(); previewFuelCalc()" onchange="persistFuelRate()" /></div>
+        <div><label>Odometer at Refill (km)</label><input type="number" id="fuelMeterInput" step="0.01" /></div>
       </div>
-      <div class="log-meta" id="rateNote" style="margin-top:6px;"></div>
-    </div>
-    <div class="row">
-      <div><label>Fuel Rate (PKR / Liter)</label><input type="text" inputmode="decimal" id="fuelRateInput" value="315" oninput="rateTyped(); previewFuelCalc()" onchange="persistFuelRate()" /></div>
-      <div><label>Odometer at Refill (km)</label><input type="number" id="fuelMeterInput" step="0.01" /></div>
+      <p class="fuel-rate-hint">Rate is saved on this device and reused for your next fuel entry. Update it whenever the pump price changes.</p>
     </div>
     <label>Date &amp; Time</label>
     <input type="datetime-local" id="fuelDateInput" />
@@ -758,7 +760,7 @@ function switchTab(tab, btn) {
   $('tab-' + tab).classList.add('active');
   if (btn) btn.classList.add('active');
   renderAll();
-  if (tab === 'fuel') maybeAutoRate();
+  if (tab === 'fuel')
 }
 function openSettingsTab() {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -1143,100 +1145,9 @@ function todayStr() {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-function renderRate() {
-  const stale = state.rateDay !== todayStr();
-  $('snapRate').textContent = Number(state.rateValue).toFixed(2);
-  $('snapDate').textContent = 'Last updated: ' + state.rateDay + (state.rateSource === 'live' ? ' (live' + (state.rateAsOf ? ', as of ' + state.rateAsOf : '') + ')' : state.rateSource === 'manual' ? ' (entered by you)' : '');
-  $('liveRateBox').className = 'banner' + (stale ? '' : ' ok');
-  if (document.activeElement !== $('newRateInput')) $('newRateInput').value = state.rateValue;
-  $('rateNote').textContent = stale
-    ? 'A new day has started. Check today’s rate on OGRA and tap Update Rate (rates change daily).'
-    : 'Today’s rate is saved.';
-}
-
-function saveNewRate() {
-  const v = parseFloat($('newRateInput').value);
-  if (!v || v <= 0) return alert('Enter a valid rate.');
-  state.rateValue = v;
-  state.rateDay = todayStr();
-  state.rateSource = 'manual';
-  state.defaultRate = v;
-  $('fuelRateInput').value = v;
-  rateEdited = false;
-  persistState(); renderAll();
-  $('newRateInput').value = v;
-  $('rateNote').textContent = 'Saved: Rs ' + v.toFixed(2) + '/L for ' + todayStr();
-}
 function persistFuelRate() {
   const v = parseFloat($('fuelRateInput').value);
   if (v > 0) { state.defaultRate = v; persistState(); }
-}
-
-function pageText(html) {
-  return String(html).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
-}
-const RATE_SOURCES = [
-  { name: 'PakWheels', url: 'https://www.pakwheels.com/petroleum-prices-in-pakistan', parse: t => {
-    const m = t.match(/Petrol Price in Pakistan is Rs\.?\s*([0-9]{3}(?:\.[0-9]{1,2})?)/i) || t.match(/Petrol \(Super\)\s*PKR\s*[0-9.]+\s*PKR\s*([0-9]{3}(?:\.[0-9]{1,2})?)/i);
-    const d = t.match(/w\.e\.f\.?\s*([0-9]{1,2}[- ][A-Za-z]+[- ][0-9]{4})/i);
-    return m ? { value: parseFloat(m[1]), asOf: d ? d[1] : '' } : null;
-  } },
-  { name: 'BOL News', url: 'https://bolnews.com/', parse: t => {
-    const m = t.match(/PETROL[^0-9]{0,60}?(?:Rs\.?|PKR)?\s*([0-9]{3}(?:\.[0-9]{1,2})?)\s*\/\s*ltr/i);
-    return m ? { value: parseFloat(m[1]), asOf: '' } : null;
-  } }
-];
-
-function maybeAutoRate() {
-  if (!state.rateFetchedAt || Date.now() - state.rateFetchedAt > 3 * 3600 * 1000 || state.rateDay !== todayStr()) fetchLiveRate(true);
-}
-
-async function fetchLiveRate(silent) {
-  if (silent && state.rateSource === 'manual' && state.rateDay === todayStr()) return false;
-  if (!silent) $('rateNote').textContent = 'Fetching live rate...';
-  const errs = [];
-  for (const src of RATE_SOURCES) {
-    try {
-      const r = await withTimeout(fetch(src.url), 12000);
-      if (r.status && r.status >= 400) throw new Error('HTTP ' + r.status);
-      const res = src.parse(pageText(await r.text()));
-      if (res && res.value >= 100 && res.value <= 800) {
-        const v = res.value;
-        state.rateValue = v; state.rateDay = todayStr(); state.defaultRate = v;
-        state.rateSource = 'live'; state.rateAsOf = res.asOf; state.rateFetchedAt = Date.now();
-        if (!silent || !rateEdited) { $('fuelRateInput').value = v; rateEdited = false; }
-        persistState(); renderAll();
-        $('rateNote').textContent = 'Live rate found: Rs ' + v.toFixed(2) + ' (' + src.name + (res.asOf ? ', as of ' + res.asOf : '') + ')';
-        return true;
-      }
-      errs.push(src.name + ': price not found on the page');
-    } catch (e) { errs.push(src.name + ': ' + String((e && e.message) || e)); }
-  }
-  renderRate();
-  $('rateNote').textContent = 'Could not get the live rate. ' + errs.join(' | ') + '. Using the saved rate; you can also type it yourself.';
-  return false;
-}
-
-async function refreshRate() {
-  await fetchLiveRate(false);
-  rateEdited = false;
-  $('fuelRateInput').value = state.rateValue;
-  previewFuelCalc();
-  if (unlocked && state.profileDone) setTimeout(checkBackupDue, 250);
-}
-
-function scheduleMidnight() {
-  const n = new Date();
-  const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5);
-  setTimeout(() => { fetchLiveRate(true); scheduleMidnight(); }, next - n);
-}
-
-function useSnapRate() {
-  state.defaultRate = state.rateValue;
-  $('fuelRateInput').value = state.rateValue;
-  $('cfgRate').value = state.rateValue;
-  persistState();
-  previewFuelCalc();
 }
 
 function previewFuelCalc() {
@@ -2706,7 +2617,6 @@ function renderAll() {
   $('backupNote').textContent = state.driveLastBackup ? 'Last Google Drive backup: ' + new Date(state.driveLastBackup).toLocaleString() + (state.driveBackupEmail ? ' (' + state.driveBackupEmail + ')' : '') : (state.lastBackup ? 'Last encrypted backup code made: ' + new Date(state.lastBackup).toLocaleString() : 'No Google Drive backup made yet.');
   $('backupBanner').style.display = (state.trips.length + state.fuels.length > 0 && (!state.lastBackup || Date.now() - state.lastBackup > 7 * 86400000)) ? 'block' : 'none';
   $('cfgRate').value = state.defaultRate;
-  renderRate();
   renderTransactions();
   renderService();
   renderTripState();
@@ -2717,10 +2627,8 @@ $('startLocInput').addEventListener('input', e => { e.target.dataset.manual = e.
 $('endLocInput').addEventListener('input', e => { e.target.dataset.manual = e.target.value ? '1' : ''; });
 if (state.activeTrip) startGpsWatch();
 $('fuelRateInput').value = state.defaultRate;
-scheduleMidnight();
 $('fuelDateInput').value = nowLocalInput();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { maybeAutoRate(); renderRate(); } });
-maybeAutoRate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { } });
 migrateData();
 renderAll();
 showLock();
@@ -2775,33 +2683,48 @@ setInterval(()=>{if(document.getElementById('driveMode').style.display==='flex')
 </script>
 
 
-<div id="quickDate" style="display:none;position:fixed;inset:0;z-index:10001;background:rgba(3,8,20,.76);align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
-  <div style="background:#111d31;color:#f8fafc;padding:18px;border:1px solid #34445e;border-radius:20px;width:min(360px,94vw);box-sizing:border-box;box-shadow:0 20px 60px #0008;">
-   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px">
-    <button class="btn btn-outline btn-sm" onclick="qdMove(-1)" aria-label="Previous month" style="width:42px;font-size:22px">‹</button>
-    <div style="display:flex;align-items:center;gap:7px;flex:1;min-width:0"><select id="qdMonthSelect" aria-label="Select month" onchange="qdSetMonth(this.value)" style="flex:1;min-width:0;margin:0;padding:9px 6px;background:#24344d;color:white;border:1px solid #52627a;border-radius:9px"></select><select id="qdYearSelect" aria-label="Select year" onchange="qdSetYear(this.value)" style="width:104px;min-width:104px;margin:0;padding:9px 6px;background:#24344d;color:white;border:1px solid #52627a;border-radius:9px"></select></div>
-    <button class="btn btn-outline btn-sm" onclick="qdMove(1)" aria-label="Next month" style="width:42px;font-size:22px">›</button>
-   </div>
-   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-bottom:5px;color:#9fb0c8;font-size:12px;font-weight:700"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-   <div id="qdGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center"></div>
-   <div id="qdTimeWrap" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid #34445e"><label style="display:block;margin-bottom:7px;color:#b9c7da;font-size:13px">Time</label><div style="display:flex;gap:8px"><select id="qdHour" aria-label="Hour" style="flex:1;margin:0;padding:10px;background:#24344d;color:white;border:1px solid #52627a;border-radius:9px"></select><select id="qdMinute" aria-label="Minute" style="flex:1;margin:0;padding:10px;background:#24344d;color:white;border:1px solid #52627a;border-radius:9px"></select></div></div>
-   <div style="display:flex;gap:8px;margin-top:16px"><button class="btn btn-outline" style="flex:1" onclick="qdClose()">Cancel</button><button class="btn btn-primary" style="flex:1" onclick="qdApply()">Done</button></div>
-  </div>
+<div id="quickDate" style="display:none;position:fixed;inset:0;z-index:10001;background:#0009;align-items:center;justify-content:center;">
+ <div style="background:#172338;color:white;padding:18px;border-radius:16px;width:min(340px,90vw);box-sizing:border-box;">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:12px">
+  <button class="btn btn-outline btn-sm" onclick="qdMove(-1)" aria-label="Previous month">‹</button>
+  <div style="display:flex;align-items:center;gap:5px;min-width:0"><b id="qdMonth"></b><select id="qdYearSelect" aria-label="Select year" onchange="qdSetYear(this.value)" style="width:88px;min-width:88px;margin:0;padding:6px 4px;background:#24344d;color:white;border:1px solid #52627a;border-radius:7px"></select></div>
+  <button class="btn btn-outline btn-sm" onclick="qdMove(1)" aria-label="Next month">›</button>
  </div>
- <script>
- let qdTarget=null, qdYear=0, qdMon=0, qdHour=12, qdMinute=0, qdSelectedDay=1;
- const MON_FULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
- function qdOpen(el){qdTarget=el;let d=el.value?(el.type==='date'?new Date(el.value+'T12:00:00'):new Date(el.value)):new Date();if(isNaN(d.getTime()))d=new Date();qdYear=d.getFullYear();qdMon=d.getMonth();qdHour=d.getHours();qdMinute=d.getMinutes();qdSelectedDay=d.getDate();document.getElementById('qdTimeWrap').style.display=el.type==='datetime-local'?'block':'none';document.getElementById('quickDate').style.display='flex';qdDraw();}
- function qdClose(){document.getElementById('quickDate').style.display='none';qdTarget=null;}
- function qdMove(n){let d=new Date(qdYear,qdMon+n,1);qdYear=d.getFullYear();qdMon=d.getMonth();qdSelectedDay=Math.min(qdSelectedDay,new Date(qdYear,qdMon+1,0).getDate());qdDraw();}
- function qdSetYear(y){qdYear=parseInt(y,10);qdSelectedDay=Math.min(qdSelectedDay,new Date(qdYear,qdMon+1,0).getDate());qdDraw();}
- function qdSetMonth(m){qdMon=parseInt(m,10);qdSelectedDay=Math.min(qdSelectedDay,new Date(qdYear,qdMon+1,0).getDate());qdDraw();}
- function qdApply(){const el=qdTarget;if(!el)return;const date=qdYear+'-'+String(qdMon+1).padStart(2,'0')+'-'+String(qdSelectedDay).padStart(2,'0');el.value=el.type==='datetime-local'?date+'T'+String(Number(document.getElementById('qdHour').value)).padStart(2,'0')+':'+String(Number(document.getElementById('qdMinute').value)).padStart(2,'0'):date;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));qdClose();}
- function qdDraw(){const d=new Date(qdYear,qdMon,1),count=new Date(qdYear,qdMon+1,0).getDate();const ms=document.getElementById('qdMonthSelect');if(!ms.options.length)MON_FULL.forEach((m,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=m;ms.appendChild(o);});ms.value=String(qdMon);const ys=document.getElementById('qdYearSelect');if(!ys.options.length)for(let y=1900;y<=2100;y++){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}ys.value=String(qdYear);const hour=document.getElementById('qdHour'),minute=document.getElementById('qdMinute');if(!hour.options.length)for(let h=0;h<24;h++){const o=document.createElement('option');o.value=String(h);o.textContent=String(h).padStart(2,'0');hour.appendChild(o);}if(!minute.options.length)for(let m=0;m<60;m++){const o=document.createElement('option');o.value=String(m);o.textContent=String(m).padStart(2,'0');minute.appendChild(o);}hour.value=String(qdHour);minute.value=String(qdMinute);const g=document.getElementById('qdGrid');g.innerHTML='';for(let i=0;i<d.getDay();i++)g.appendChild(document.createElement('span'));for(let i=1;i<=count;i++){const b=document.createElement('button');b.type='button';b.textContent=i;const selected=i===qdSelectedDay;b.style.cssText='border:1px solid '+(selected?'#38bdf8':'#34445e')+';border-radius:10px;padding:10px 0;background:'+(selected?'#075985':'#24344d')+';color:#fff;font-size:14px;font-weight:'+(selected?'800':'500')+';';b.onclick=()=>{qdSelectedDay=i;qdDraw();};g.appendChild(b);}}
- document.addEventListener('pointerdown',e=>{const el=e.target;if(el&&el.matches&&el.matches('input[type=date],input[type=datetime-local]')&&!el.disabled){e.preventDefault();e.stopImmediatePropagation();qdOpen(el);}},true);
- document.addEventListener('click',e=>{const el=e.target;if(el&&el.matches&&el.matches('input[type=date],input[type=datetime-local]')&&!el.disabled){e.preventDefault();e.stopImmediatePropagation();if(qdTarget!==el)qdOpen(el);}},true);
- document.addEventListener('keydown',e=>{if(e.key==='Escape')qdClose();const el=e.target;if(el&&el.matches&&el.matches('input[type=date],input[type=datetime-local]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();qdOpen(el);}},true);
- </script>
+ <div id="qdGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center"></div>
+ <button class="btn btn-outline" style="margin-top:12px" onclick="qdClose()">Cancel</button>
+ </div>
+</div>
+<script>
+let qdTarget=null, qdYear=0, qdMon=0;
+function qdOpen(el){
+ qdTarget=el; let d=el.value ? new Date(el.value+'T12:00:00') : new Date();
+ if(isNaN(d)) d=new Date(); qdYear=d.getFullYear(); qdMon=d.getMonth();
+ document.getElementById('quickDate').style.display='flex'; qdDraw();
+}
+function qdClose(){document.getElementById('quickDate').style.display='none';qdTarget=null;}
+function qdMove(n){let d=new Date(qdYear,qdMon+n,1);qdYear=d.getFullYear();qdMon=d.getMonth();qdDraw();}
+function qdSetYear(year){qdYear=parseInt(year,10);qdDraw();}
+function qdDraw(){
+ let d=new Date(qdYear,qdMon,1), count=new Date(qdYear,qdMon+1,0).getDate();
+ document.getElementById('qdMonth').textContent=d.toLocaleDateString('en',{month:'long'});
+ const ys=document.getElementById('qdYearSelect');
+ if(!ys.options.length){
+   const current=new Date().getFullYear();
+   for(let y=current+20;y>=1900;y--){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}
+ }
+ if (!Array.from(ys.options).some(o=>o.value===String(qdYear))) { const o=document.createElement('option'); o.value=String(qdYear); o.textContent=String(qdYear); ys.appendChild(o); }
+ ys.value=String(qdYear);
+ let g=document.getElementById('qdGrid');g.innerHTML='';
+ ['S','M','T','W','T','F','S'].forEach(x=>{let a=document.createElement('span');a.textContent=x;g.appendChild(a);});
+ for(let i=0;i<d.getDay();i++)g.appendChild(document.createElement('span'));
+ for(let i=1;i<=count;i++){let b=document.createElement('button');b.type='button';b.textContent=i;b.style.cssText='border:0;border-radius:6px;padding:8px 0;background:#30415b;color:white;';
+ let val=qdYear+'-'+String(qdMon+1).padStart(2,'0')+'-'+String(i).padStart(2,'0');
+ if(qdTarget && qdTarget.value===val)b.style.background='#087bbd';
+ b.onclick=()=>{let el=qdTarget;if(!el)return;el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));qdClose();};g.appendChild(b);}
+}
+document.addEventListener('click',e=>{let el=e.target;if(el && el.matches && el.matches('input[type=date]') && !el.disabled){e.preventDefault();qdOpen(el);}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')qdClose();});
+</script>
 
 <div id="tripHistoryScreen" class="trip-list-screen" aria-label="Trip history">
   <div class="trip-list-head"><button class="btn btn-outline btn-sm" style="width:auto;" onclick="closeTripHistory()">‹ Back</button><h2>Trip History</h2><span class="badge" id="tripHistoryCount">0 Trips</span></div>
