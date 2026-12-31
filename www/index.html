@@ -2850,6 +2850,16 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('focus', () => {
   if (unlocked && !state.activeTrip) setTimeout(restartAutoTripDetection, 900);
 });
+try {
+  const appLifecycle = plugin('App');
+  if (appLifecycle && typeof appLifecycle.addListener === 'function') {
+    appLifecycle.addListener('appStateChange', info => {
+      if (info && info.isActive && unlocked && !state.activeTrip) {
+        setTimeout(restartAutoTripDetection, 900);
+      }
+    });
+  }
+} catch (e) { console.warn('App resume listener unavailable:', e); }
 maybeAutoRate();
 migrateData();
 renderAll();
