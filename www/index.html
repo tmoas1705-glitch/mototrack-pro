@@ -575,13 +575,13 @@
     <div class="fuel-rate-panel">
       <div class="fuel-rate-heading">
         <span class="fuel-rate-icon">₨</span>
-        <div><b>Current Pump Rate</b><small>Enter the rate shown at your petrol pump.</small></div>
+        <div><b>Fuel Rate</b><small>Enter the price per litre shown at your petrol pump.</small></div>
       </div>
       <div class="row">
-        <div><label>Fuel Rate (PKR / Liter)</label><input type="text" inputmode="decimal" id="fuelRateInput" value="315" oninput="rateTyped(); previewFuelCalc()" onchange="persistFuelRate()" /></div>
+        <div><label>Rate (PKR / Liter)</label><input type="number" inputmode="decimal" id="fuelRateInput" value="315" min="1" step="0.01" oninput="rateTyped(); previewFuelCalc()" onchange="persistFuelRate()" /></div>
         <div><label>Odometer at Refill (km)</label><input type="number" id="fuelMeterInput" step="0.01" /></div>
       </div>
-      <p class="fuel-rate-hint">Rate is saved on this device and reused for your next fuel entry. Update it whenever the pump price changes.</p>
+      <p class="fuel-rate-hint">Your entered rate is saved on this device and reused for the next refill. Update it whenever the pump price changes.</p>
     </div>
     <label>Date &amp; Time</label>
     <input type="datetime-local" id="fuelDateInput" />
@@ -760,7 +760,7 @@ function switchTab(tab, btn) {
   $('tab-' + tab).classList.add('active');
   if (btn) btn.classList.add('active');
   renderAll();
-  if (tab === 'fuel')
+  if (tab === 'fuel') maybeAutoRate();
 }
 function openSettingsTab() {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -1145,9 +1145,23 @@ function todayStr() {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+function renderRate() {
+  const input = $('fuelRateInput');
+  if (input && !rateEdited) input.value = Number(state.defaultRate || state.rateValue || 315);
+}
 function persistFuelRate() {
   const v = parseFloat($('fuelRateInput').value);
   if (v > 0) { state.defaultRate = v; persistState(); }
+}
+function saveNewRate() { persistFuelRate(); }
+function refreshRate() { return Promise.resolve(false); }
+function maybeAutoRate() { /* Live fuel rates are not available reliably; use the manually entered pump rate. */ }
+function scheduleMidnight() { /* No automatic live-rate refresh. */ }
+function useSnapRate() {
+  const v = Number(state.defaultRate || state.rateValue || 315);
+  $('fuelRateInput').value = v;
+  persistFuelRate();
+  previewFuelCalc();
 }
 
 function previewFuelCalc() {
@@ -2617,6 +2631,7 @@ function renderAll() {
   $('backupNote').textContent = state.driveLastBackup ? 'Last Google Drive backup: ' + new Date(state.driveLastBackup).toLocaleString() + (state.driveBackupEmail ? ' (' + state.driveBackupEmail + ')' : '') : (state.lastBackup ? 'Last encrypted backup code made: ' + new Date(state.lastBackup).toLocaleString() : 'No Google Drive backup made yet.');
   $('backupBanner').style.display = (state.trips.length + state.fuels.length > 0 && (!state.lastBackup || Date.now() - state.lastBackup > 7 * 86400000)) ? 'block' : 'none';
   $('cfgRate').value = state.defaultRate;
+  renderRate();
   renderTransactions();
   renderService();
   renderTripState();
@@ -2627,8 +2642,10 @@ $('startLocInput').addEventListener('input', e => { e.target.dataset.manual = e.
 $('endLocInput').addEventListener('input', e => { e.target.dataset.manual = e.target.value ? '1' : ''; });
 if (state.activeTrip) startGpsWatch();
 $('fuelRateInput').value = state.defaultRate;
+scheduleMidnight();
 $('fuelDateInput').value = nowLocalInput();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { maybeAutoRate(); renderRate(); } });
+maybeAutoRate();
 migrateData();
 renderAll();
 showLock();
