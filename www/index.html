@@ -170,6 +170,7 @@
   .password-field input { flex:1; min-width:0; padding-right:52px; margin-bottom:0; }
   .password-eye { position:absolute; right:5px; top:50%; transform:translateY(-50%); width:40px; height:38px; display:flex; align-items:center; justify-content:center; border:0; border-radius:9px; background:transparent; color:#8fc8e8; cursor:pointer; font-size:19px; }
   .password-eye:focus-visible { outline:2px solid var(--primary); outline-offset:1px; }
+  .password-eye svg { width:22px; height:22px; display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
   .field-attention { border-color:#fbbf24 !important; box-shadow:0 0 0 3px rgba(251,191,36,.25) !important; animation:fieldPulse .8s ease 2; }
   @keyframes fieldPulse { 50% { background:#1d2b40; } }
 
@@ -359,8 +360,8 @@
       </div>
     </div>
     <input type="text" id="lockRec" placeholder="Recovery code (XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" style="display:none;" />
-    <div class="password-field"><input type="password" id="lockPass1" placeholder="Password" autocomplete="off" /><button type="button" class="password-eye" id="showPassBtn" aria-label="Show password" title="Show password" onclick="toggleShowPass()">◉</button></div>
-    <div class="password-field" id="lockPass2Wrap" style="display:none;"><input type="password" id="lockPass2" placeholder="Enter password again" autocomplete="off" /><button type="button" class="password-eye" id="showPassBtn2" aria-label="Show password" title="Show password" onclick="toggleShowPass()">◉</button></div>
+    <div class="password-field"><input type="password" id="lockPass1" placeholder="Password" autocomplete="off" /><button type="button" class="password-eye" id="showPassBtn" aria-label="Show password" title="Show password" onclick="toggleShowPass()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <div class="password-field" id="lockPass2Wrap" style="display:none;"><input type="password" id="lockPass2" placeholder="Enter password again" autocomplete="off" /><button type="button" class="password-eye" id="showPassBtn2" aria-label="Show password" title="Show password" onclick="toggleShowPass()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <div class="lock-err" id="lockErr"></div>
     <button class="btn btn-primary" id="lockBtn" onclick="submitLock()">Login</button>
     <button class="btn btn-warning" id="bioBtn" style="margin-top:8px;display:none;padding:16px;font-size:15px;" onclick="tryBiometric()">Login with Fingerprint / Face</button>
@@ -446,8 +447,8 @@
     <label>Average mileage (km per litre)</label><input type="text" inputmode="decimal" id="suMileage" placeholder="e.g. 40" />
     <label>Current meter reading (km)</label><input type="text" inputmode="decimal" id="suMeter" placeholder="e.g. 12500 (0 for a new bike)" />
     <div id="suPassBox">
-      <label>Password (4+ characters, letter, number & symbol)</label><div class="password-field"><input type="password" id="suPass1" autocomplete="off" /><button type="button" class="password-eye" id="suEye1" aria-label="Show password" title="Show password" onclick="toggleSetupPass()">◉</button></div>
-      <label>Confirm password</label><div class="password-field"><input type="password" id="suPass2" autocomplete="off" /><button type="button" class="password-eye" id="suEye2" aria-label="Show password" title="Show password" onclick="toggleSetupPass()">◉</button></div>
+      <label>Password (4+ characters, letter, number & symbol)</label><div class="password-field"><input type="password" id="suPass1" autocomplete="off" /><button type="button" class="password-eye" id="suEye1" aria-label="Show password" title="Show password" onclick="toggleSetupPass()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <label>Confirm password</label><div class="password-field"><input type="password" id="suPass2" autocomplete="off" /><button type="button" class="password-eye" id="suEye2" aria-label="Show password" title="Show password" onclick="toggleSetupPass()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     </div>
     <div class="lock-err" id="suErr"></div>
     <button class="btn btn-primary" id="suBtn" onclick="submitSetup()">Create Profile</button>
@@ -1577,8 +1578,8 @@ function setLockUI(o) {
   $('lockPass2Wrap').style.display = o.p2 ? 'flex' : 'none';
   $('lockPass1').placeholder = o.p1ph || 'Password';
   $('lockPass1').type = 'password'; $('lockPass2').type = 'password';
-  $('showPassBtn').textContent = '◉'; $('showPassBtn').setAttribute('aria-label','Show password'); $('showPassBtn').title = 'Show password';
-  $('showPassBtn2').textContent = '◉'; $('showPassBtn2').setAttribute('aria-label','Show password'); $('showPassBtn2').title = 'Show password';
+  $('showPassBtn').innerHTML = eyeIcon(false); $('showPassBtn').setAttribute('aria-label','Show password'); $('showPassBtn').title = 'Show password';
+  $('showPassBtn2').innerHTML = eyeIcon(false); $('showPassBtn2').setAttribute('aria-label','Show password'); $('showPassBtn2').title = 'Show password';
   $('showPassBtn').style.display = o.p1 ? 'flex' : 'none';
   $('lockBtn').style.display = o.btn ? 'block' : 'none';
   $('lockBtn').textContent = o.btn || '';
@@ -1589,17 +1590,18 @@ function setLockUI(o) {
   $('lockPass1').value = ''; $('lockPass2').value = ''; $('lockRec').value = ''; $('lockErr').textContent = '';
 }
 
+function eyeIcon(visible) {
+  return visible ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.1 0 2.1-.2 3-.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
 function toggleShowPass() {
-  const t = $('lockPass1').type === 'password' ? 'text' : 'password';
-  $('lockPass1').type = t; $('lockPass2').type = t;
-  const icon = t === 'text' ? '◎' : '◉', label = t === 'text' ? 'Hide password' : 'Show password';
-  ['showPassBtn','showPassBtn2'].forEach(id => { $(id).textContent = icon; $(id).setAttribute('aria-label',label); $(id).title = label; });
+  const t = $('lockPass1').type === 'password' ? 'text' : 'password'; $('lockPass1').type = t; $('lockPass2').type = t;
+  const label = t === 'text' ? 'Hide password' : 'Show password';
+  ['showPassBtn','showPassBtn2'].forEach(id => { $(id).innerHTML = eyeIcon(t === 'text'); $(id).setAttribute('aria-label',label); $(id).title = label; });
 }
 function toggleSetupPass() {
-  const t = $('suPass1').type === 'password' ? 'text' : 'password';
-  $('suPass1').type = t; $('suPass2').type = t;
-  const icon = t === 'text' ? '◎' : '◉', label = t === 'text' ? 'Hide password' : 'Show password';
-  ['suEye1','suEye2'].forEach(id => { $(id).textContent = icon; $(id).setAttribute('aria-label',label); $(id).title = label; });
+  const t = $('suPass1').type === 'password' ? 'text' : 'password'; $('suPass1').type = t; $('suPass2').type = t;
+  const label = t === 'text' ? 'Hide password' : 'Show password';
+  ['suEye1','suEye2'].forEach(id => { $(id).innerHTML = eyeIcon(t === 'text'); $(id).setAttribute('aria-label',label); $(id).title = label; });
 }
 
 function showSetup() {
@@ -2127,23 +2129,25 @@ function onAvatarFile(ev) {
 }
 
 function lastSlot(now) {
-  const d = new Date(now);
-  const noon = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime();
-  const mid = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0).getTime();
-  return now >= noon ? noon : mid;
+  const d = new Date(now), hour = d.getHours() < 12 ? 0 : 12;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour).getTime();
 }
 function backupDue() {
-  if (!state.backupRemind || state.trips.length + state.fuels.length === 0) return false;
+  const hasRecords = (state.trips || []).length + (state.fuels || []).length + (state.services || []).length > 0;
+  if (!state.backupRemind || !hasRecords) return false;
   const slot = lastSlot(Date.now());
   return (state.lastBackup || 0) < slot && (state.backupSnoozeSlot || 0) < slot;
 }
 function checkBackupDue() {
   if (!unlocked || !state.profileDone || drivePromptShownThisLaunch) return;
-  drivePromptShownThisLaunch = true;
+  const now = new Date(); if (now.getHours() !== 0 && now.getHours() !== 12) return;
+  if (!backupDue()) return;
+  const slot = lastSlot(now.getTime()); if ((state.backupPromptedSlot || 0) >= slot) return;
+  drivePromptShownThisLaunch = true; state.backupPromptedSlot = slot; persistState();
   if (!$('backupPrompt').classList.contains('show')) $('backupPrompt').classList.add('show');
 }
 function backupPromptLater() {
-  $('backupPrompt').classList.remove('show');
+  $('backupPrompt').classList.remove('show'); state.backupSnoozeSlot = lastSlot(Date.now()); persistState();
 }
 async function backupPromptShare() {
   $('backupPrompt').classList.remove('show');
@@ -2771,48 +2775,33 @@ setInterval(()=>{if(document.getElementById('driveMode').style.display==='flex')
 </script>
 
 
-<div id="quickDate" style="display:none;position:fixed;inset:0;z-index:10001;background:#0009;align-items:center;justify-content:center;">
- <div style="background:#172338;color:white;padding:18px;border-radius:16px;width:min(340px,90vw);box-sizing:border-box;">
- <div style="display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:12px">
-  <button class="btn btn-outline btn-sm" onclick="qdMove(-1)" aria-label="Previous month">‹</button>
-  <div style="display:flex;align-items:center;gap:5px;min-width:0"><b id="qdMonth"></b><select id="qdYearSelect" aria-label="Select year" onchange="qdSetYear(this.value)" style="width:88px;min-width:88px;margin:0;padding:6px 4px;background:#24344d;color:white;border:1px solid #52627a;border-radius:7px"></select></div>
-  <button class="btn btn-outline btn-sm" onclick="qdMove(1)" aria-label="Next month">›</button>
+<div id="quickDate" style="display:none;position:fixed;inset:0;z-index:10001;background:rgba(3,8,20,.76);align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
+  <div style="background:#111d31;color:#f8fafc;padding:18px;border:1px solid #34445e;border-radius:20px;width:min(360px,94vw);box-sizing:border-box;box-shadow:0 20px 60px #0008;">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px">
+    <button class="btn btn-outline btn-sm" onclick="qdMove(-1)" aria-label="Previous month" style="width:42px;font-size:22px">‹</button>
+    <div style="display:flex;align-items:center;gap:7px;flex:1;min-width:0"><select id="qdMonthSelect" aria-label="Select month" onchange="qdSetMonth(this.value)" style="flex:1;min-width:0;margin:0;padding:9px 6px;background:#24344d;color:white;border:1px solid #52627a;border-radius:9px"></select><select id="qdYearSelect" aria-label="Select year" onchange="qdSetYear(this.value)" style="width:104px;min-width:104px;margin:0;padding:9px 6px;background:#24344d;color:white;border:1px solid #52627a;border-radius:9px"></select></div>
+    <button class="btn btn-outline btn-sm" onclick="qdMove(1)" aria-label="Next month" style="width:42px;font-size:22px">›</button>
+   </div>
+   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-bottom:5px;color:#9fb0c8;font-size:12px;font-weight:700"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+   <div id="qdGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center"></div>
+   <div id="qdTimeWrap" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid #34445e"><label style="display:block;margin-bottom:7px;color:#b9c7da;font-size:13px">Time</label><div style="display:flex;gap:8px"><select id="qdHour" aria-label="Hour" style="flex:1;margin:0;padding:10px;background:#24344d;color:white;border:1px solid #52627a;border-radius:9px"></select><select id="qdMinute" aria-label="Minute" style="flex:1;margin:0;padding:10px;background:#24344d;color:white;border:1px solid #52627a;border-radius:9px"></select></div></div>
+   <div style="display:flex;gap:8px;margin-top:16px"><button class="btn btn-outline" style="flex:1" onclick="qdClose()">Cancel</button><button class="btn btn-primary" style="flex:1" onclick="qdApply()">Done</button></div>
+  </div>
  </div>
- <div id="qdGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center"></div>
- <button class="btn btn-outline" style="margin-top:12px" onclick="qdClose()">Cancel</button>
- </div>
-</div>
-<script>
-let qdTarget=null, qdYear=0, qdMon=0;
-function qdOpen(el){
- qdTarget=el; let d=el.value ? new Date(el.value+'T12:00:00') : new Date();
- if(isNaN(d)) d=new Date(); qdYear=d.getFullYear(); qdMon=d.getMonth();
- document.getElementById('quickDate').style.display='flex'; qdDraw();
-}
-function qdClose(){document.getElementById('quickDate').style.display='none';qdTarget=null;}
-function qdMove(n){let d=new Date(qdYear,qdMon+n,1);qdYear=d.getFullYear();qdMon=d.getMonth();qdDraw();}
-function qdSetYear(year){qdYear=parseInt(year,10);qdDraw();}
-function qdDraw(){
- let d=new Date(qdYear,qdMon,1), count=new Date(qdYear,qdMon+1,0).getDate();
- document.getElementById('qdMonth').textContent=d.toLocaleDateString('en',{month:'long'});
- const ys=document.getElementById('qdYearSelect');
- if(!ys.options.length){
-   const current=new Date().getFullYear();
-   for(let y=current+20;y>=1900;y--){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}
- }
- if (!Array.from(ys.options).some(o=>o.value===String(qdYear))) { const o=document.createElement('option'); o.value=String(qdYear); o.textContent=String(qdYear); ys.appendChild(o); }
- ys.value=String(qdYear);
- let g=document.getElementById('qdGrid');g.innerHTML='';
- ['S','M','T','W','T','F','S'].forEach(x=>{let a=document.createElement('span');a.textContent=x;g.appendChild(a);});
- for(let i=0;i<d.getDay();i++)g.appendChild(document.createElement('span'));
- for(let i=1;i<=count;i++){let b=document.createElement('button');b.type='button';b.textContent=i;b.style.cssText='border:0;border-radius:6px;padding:8px 0;background:#30415b;color:white;';
- let val=qdYear+'-'+String(qdMon+1).padStart(2,'0')+'-'+String(i).padStart(2,'0');
- if(qdTarget && qdTarget.value===val)b.style.background='#087bbd';
- b.onclick=()=>{let el=qdTarget;if(!el)return;el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));qdClose();};g.appendChild(b);}
-}
-document.addEventListener('click',e=>{let el=e.target;if(el && el.matches && el.matches('input[type=date]') && !el.disabled){e.preventDefault();qdOpen(el);}},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')qdClose();});
-</script>
+ <script>
+ let qdTarget=null, qdYear=0, qdMon=0, qdHour=12, qdMinute=0, qdSelectedDay=1;
+ const MON_FULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+ function qdOpen(el){qdTarget=el;let d=el.value?(el.type==='date'?new Date(el.value+'T12:00:00'):new Date(el.value)):new Date();if(isNaN(d.getTime()))d=new Date();qdYear=d.getFullYear();qdMon=d.getMonth();qdHour=d.getHours();qdMinute=d.getMinutes();qdSelectedDay=d.getDate();document.getElementById('qdTimeWrap').style.display=el.type==='datetime-local'?'block':'none';document.getElementById('quickDate').style.display='flex';qdDraw();}
+ function qdClose(){document.getElementById('quickDate').style.display='none';qdTarget=null;}
+ function qdMove(n){let d=new Date(qdYear,qdMon+n,1);qdYear=d.getFullYear();qdMon=d.getMonth();qdSelectedDay=Math.min(qdSelectedDay,new Date(qdYear,qdMon+1,0).getDate());qdDraw();}
+ function qdSetYear(y){qdYear=parseInt(y,10);qdSelectedDay=Math.min(qdSelectedDay,new Date(qdYear,qdMon+1,0).getDate());qdDraw();}
+ function qdSetMonth(m){qdMon=parseInt(m,10);qdSelectedDay=Math.min(qdSelectedDay,new Date(qdYear,qdMon+1,0).getDate());qdDraw();}
+ function qdApply(){const el=qdTarget;if(!el)return;const date=qdYear+'-'+String(qdMon+1).padStart(2,'0')+'-'+String(qdSelectedDay).padStart(2,'0');el.value=el.type==='datetime-local'?date+'T'+String(Number(document.getElementById('qdHour').value)).padStart(2,'0')+':'+String(Number(document.getElementById('qdMinute').value)).padStart(2,'0'):date;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));qdClose();}
+ function qdDraw(){const d=new Date(qdYear,qdMon,1),count=new Date(qdYear,qdMon+1,0).getDate();const ms=document.getElementById('qdMonthSelect');if(!ms.options.length)MON_FULL.forEach((m,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=m;ms.appendChild(o);});ms.value=String(qdMon);const ys=document.getElementById('qdYearSelect');if(!ys.options.length)for(let y=1900;y<=2100;y++){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}ys.value=String(qdYear);const hour=document.getElementById('qdHour'),minute=document.getElementById('qdMinute');if(!hour.options.length)for(let h=0;h<24;h++){const o=document.createElement('option');o.value=String(h);o.textContent=String(h).padStart(2,'0');hour.appendChild(o);}if(!minute.options.length)for(let m=0;m<60;m++){const o=document.createElement('option');o.value=String(m);o.textContent=String(m).padStart(2,'0');minute.appendChild(o);}hour.value=String(qdHour);minute.value=String(qdMinute);const g=document.getElementById('qdGrid');g.innerHTML='';for(let i=0;i<d.getDay();i++)g.appendChild(document.createElement('span'));for(let i=1;i<=count;i++){const b=document.createElement('button');b.type='button';b.textContent=i;const selected=i===qdSelectedDay;b.style.cssText='border:1px solid '+(selected?'#38bdf8':'#34445e')+';border-radius:10px;padding:10px 0;background:'+(selected?'#075985':'#24344d')+';color:#fff;font-size:14px;font-weight:'+(selected?'800':'500')+';';b.onclick=()=>{qdSelectedDay=i;qdDraw();};g.appendChild(b);}}
+ document.addEventListener('pointerdown',e=>{const el=e.target;if(el&&el.matches&&el.matches('input[type=date],input[type=datetime-local]')&&!el.disabled){e.preventDefault();e.stopImmediatePropagation();qdOpen(el);}},true);
+ document.addEventListener('click',e=>{const el=e.target;if(el&&el.matches&&el.matches('input[type=date],input[type=datetime-local]')&&!el.disabled){e.preventDefault();e.stopImmediatePropagation();if(qdTarget!==el)qdOpen(el);}},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')qdClose();const el=e.target;if(el&&el.matches&&el.matches('input[type=date],input[type=datetime-local]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();qdOpen(el);}},true);
+ </script>
 
 <div id="tripHistoryScreen" class="trip-list-screen" aria-label="Trip history">
   <div class="trip-list-head"><button class="btn btn-outline btn-sm" style="width:auto;" onclick="closeTripHistory()">‹ Back</button><h2>Trip History</h2><span class="badge" id="tripHistoryCount">0 Trips</span></div>
