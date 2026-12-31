@@ -1848,6 +1848,33 @@ async function restoreFromCode(code, bike, mobile) {
   if (auth) saveAuth();
 }
 
+async function inspectBackupCode(code, bike, mobile) {
+  const t = String(code || '').replace(/\s+/g, '');
+  if (!t.startsWith('MT1:')) throw new Error('Backup validation failed: invalid MotoTrack backup format.');
+  let bytes;
+  try { bytes = b64ToBytes(t.slice(4)); } catch (e) { throw new Error('Backup validation failed: encrypted data is incomplete.'); }
+  if (bytes.length < 30) throw new Error('Backup validation failed: encrypted data is too small.');
+  const flag = bytes[0], salt = bytes.slice(1, 17), iv = bytes.slice(17, 29), ct = bytes.slice(29);
+  const key = await deriveBackupKey(bike, mobile, salt);
+  let plain;
+  try { plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct)); }
+  catch (e) { throw new Error('Backup validation failed: could not decrypt the generated backup.'); }
+  if (flag === 1) {
+    if (typeof DecompressionStream !== 'function') throw new Error('This Android version cannot validate the compressed backup.');
+    plain = await streamBytes(plain, new DecompressionStream('gzip'));
+  }
+  let data;
+  try { data = JSON.parse(new TextDecoder().decode(plain)); } catch (e) { throw new Error('Backup validation failed: backup data is not valid JSON.'); }
+  if (!data || !data.state || !Array.isArray(data.state.trips) || !Array.isArray(data.state.fuels)) {
+    throw new Error('Backup validation failed: trip or fuel data is missing.');
+  }
+  return {
+    trips: data.state.trips.length,
+    fuels: data.state.fuels.length,
+    services: Array.isArray(data.state.services) ? data.state.services.length : 0
+  };
+}
+
 async function driveAuthorize() {
   if (!isNative()) throw new Error('Google Drive backup is available in the installed Android app only.');
   const authPlugin = plugin('DriveAuth');
@@ -1869,23 +1896,33 @@ async function driveApi(url, token, options) {
 }
 async function driveFindBackup(token) {
   const q = encodeURIComponent("name='MotoTrackProBackup.mt1' and trashed=false");
-  const r = await driveApi('https://www.googleapis.com/drive/v3/files?q=' + q + '&spaces=drive&fields=files(id,name,modifiedTime)', token);
+  const r = await driveApi('https://www.googleapis.com/drive/v3/files?q=' + q + '&spaces=drive&fields=files(id,name,modifiedTime,size)', token);
   const j = await r.json();
   return (j.files && j.files[0]) || null;
 }
 async function driveSaveBackup(token, code) {
+  const expectedBytes = new TextEncoder().encode(code).length;
   const existing = await driveFindBackup(token);
+  let id;
   if (existing) {
     await driveApi('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(existing.id) + '?uploadType=media', token, { method:'PATCH', headers:{'Content-Type':'text/plain; charset=utf-8'}, body:code });
-    return existing.id;
+    id = existing.id;
+  } else {
+    const boundary = 'mtpro_' + Date.now().toString(36);
+    const metadata = JSON.stringify({ name:'MotoTrackProBackup.mt1', mimeType:'text/plain' });
+    const body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + metadata + '\r\n--' + boundary + '\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n' + code + '\r\n--' + boundary + '--';
+    const r = await driveApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', token, { method:'POST', headers:{'Content-Type':'multipart/related; boundary=' + boundary}, body });
+    const j = await r.json();
+    if (!j.id) throw new Error('Google Drive did not confirm the backup file.');
+    id = j.id;
   }
-  const boundary = 'mtpro_' + Date.now().toString(36);
-  const metadata = JSON.stringify({ name:'MotoTrackProBackup.mt1', mimeType:'text/plain' });
-  const body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + metadata + '\r\n--' + boundary + '\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n' + code + '\r\n--' + boundary + '--';
-  const r = await driveApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', token, { method:'POST', headers:{'Content-Type':'multipart/related; boundary=' + boundary}, body });
-  const j = await r.json();
-  if (!j.id) throw new Error('Google Drive did not confirm the backup file.');
-  return j.id;
+  const verifyResponse = await driveApi('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media', token);
+  const uploadedCode = await verifyResponse.text();
+  if (uploadedCode !== code) throw new Error('Google Drive upload verification failed: downloaded data does not match the backup created on this phone.');
+  const metaResponse = await driveApi('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=id,name,size,modifiedTime', token);
+  const meta = await metaResponse.json();
+  if (Number(meta.size) !== expectedBytes) throw new Error('Google Drive upload verification failed: file size does not match. Expected ' + expectedBytes + ' bytes, Drive reports ' + (meta.size || 0) + ' bytes.');
+  return { id, size: Number(meta.size), modifiedTime: meta.modifiedTime || '' };
 }
 async function driveBackupNow() {
   if (driveBackupBusy) return;
@@ -1895,13 +1932,15 @@ async function driveBackupNow() {
   try {
     if (!state.profileDone || !state.bikeNo || normMobile(state.mobile).length < 10) throw new Error('Complete your bike profile and mobile number first.');
     const code = await makeBackup();
+    const summary = await inspectBackupCode(code, state.bikeNo, state.mobile);
     const token = await driveAuthorize();
-    await driveSaveBackup(token, code);
+    const saved = await driveSaveBackup(token, code);
     state.lastBackup = Date.now();
     state.driveLastBackup = state.lastBackup;
+    state.driveBackupSummary = { trips: summary.trips, fuels: summary.fuels, services: summary.services, bytes: saved.size };
     persistState();
     renderAll();
-    alert('Encrypted backup saved successfully to the Google Drive account you selected.');
+    alert('MotoTrack Pro backup uploaded and verified successfully.\\n\\nTrips: ' + summary.trips + '\\nFuel records: ' + summary.fuels + '\\nService records: ' + summary.services + '\\nVerified file size: ' + saved.size + ' bytes.');
   } catch (e) {
     alert('Google Drive backup failed: ' + ((e && e.message) || e));
   } finally {
