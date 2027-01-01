@@ -531,6 +531,13 @@
     <div class="stat-box"><div class="stat-label">Last trip</div><div class="stat-val" id="lastTripDist">-</div><div class="stat-sub" id="lastTripSub">No trip yet</div></div>
   </div>
 
+  <div class="card"><div class="card-title"><span>Ride Summary — All Time</span></div>
+    <div class="stats-grid" style="margin-bottom:0;">
+      <div class="stat-box"><div class="stat-label">Total Distance Travelled</div><div class="stat-val" id="allTimeRideKm">0.00 km</div><div class="stat-sub">All saved GPS &amp; manual trips</div></div>
+      <div class="stat-box"><div class="stat-label">Longest Single Trip</div><div class="stat-val" id="longestRideKm">0.00 km</div><div class="stat-sub" id="longestRideRoute">No trip recorded yet</div></div>
+    </div>
+  </div>
+
   <div class="card"><div class="card-title"><span>Today’s riding</span><span class="log-meta" id="todayDate"></span></div><div class="stat-val" id="todayKm">0.00 km</div><div class="stat-sub" id="todayTrips">0 trips</div><button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="openDailyRideReport()">Daily ride report</button></div>
 
   <div class="card">
@@ -608,7 +615,13 @@
 <div id="tab-logs" class="section">
   <div class="card"><div class="card-title"><span>Daily Ride Report</span></div><div class="log-meta">Daily trip count, route details and total riding distance.</div><div id="rideReport" style="margin-top:10px"></div><button class="btn btn-outline btn-sm" style="margin-top:10px;font-size:14px;font-weight:800;letter-spacing:.2px" onclick="shareRideReport()">Share Daily Report</button></div>
 
-  <div class="card">
+    <div class="card">
+    <div class="card-title"><span>Monthly Fuel Consumption &amp; Amount</span><span class="log-meta">All recorded months</span></div>
+    <div class="log-meta" style="margin-bottom:10px;">Fuel purchased each month, total litres and total amount paid.</div>
+    <div id="monthlyFuelSummary"></div>
+  </div>
+
+<div class="card">
     <div class="card-title"><span>All Transactions</span><span class="log-meta" id="trCount"></span></div>
     <button class="btn btn-primary btn-sm" style="margin:0 0 12px;" onclick="openTripHistory()">View Trip History</button>
     <div class="chips">
@@ -2282,6 +2295,27 @@ function renderReport() {
   if ($('fuelDetailTable')) renderFuelDetails();
 }
 
+function renderMonthlyFuelSummary() {
+  const months = {};
+  (state.fuels || []).forEach(f => {
+    const ts = entryTime(f);
+    if (!Number.isFinite(ts)) return;
+    const key = periodKey(ts,'month');
+    const row = months[key] || (months[key] = {key,liters:0,amount:0,refills:0});
+    row.liters += Number(f.liters) || 0;
+    row.amount += Number(f.total) || 0;
+    row.refills++;
+  });
+  const host = $('monthlyFuelSummary');
+  if (!host) return;
+  const rows = Object.values(months).sort((a,b) => b.key.localeCompare(a.key));
+  host.innerHTML = rows.length
+    ? '<div style="overflow-x:auto;"><table class="rp-table" style="min-width:360px;"><thead><tr><th>Month</th><th>Fuel (L)</th><th>Amount (PKR)</th><th>Refills</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><td>' + esc(periodLabel(r.key,'month')) + '</td><td>' + r.liters.toFixed(2) + '</td><td>' + r.amount.toFixed(0) + '</td><td>' + r.refills + '</td></tr>').join('') +
+      '</tbody></table></div>'
+    : '<p class="log-meta">No monthly fuel records yet. Save a fuel refill to see the monthly summary.</p>';
+}
+
 function renderFuelDetails() {
   const from = $('rpFrom').value ? new Date($('rpFrom').value + 'T00:00:00').getTime() : -Infinity;
   const to = $('rpTo').value ? new Date($('rpTo').value + 'T23:59:59').getTime() : Infinity;
@@ -2754,6 +2788,15 @@ function renderTripState() {
   }
 }
 
+function renderTripHighlights() {
+  const trips = (state.trips || []).filter(t => t.type === 'Start/End Trip');
+  const total = trips.reduce((sum,t) => sum + Math.max(0,Number(t.distance) || 0),0);
+  const longest = trips.reduce((best,t) => (Number(t.distance) || 0) > (Number(best && best.distance) || 0) ? t : best,null);
+  if ($('allTimeRideKm')) $('allTimeRideKm').textContent = total.toFixed(2) + ' km';
+  if ($('longestRideKm')) $('longestRideKm').textContent = longest ? (Number(longest.distance)||0).toFixed(2) + ' km' : '0.00 km';
+  if ($('longestRideRoute')) $('longestRideRoute').textContent = longest ? ((longest.from || 'Unknown') + ' → ' + (longest.to || 'Unknown') + ' • ' + fmtDate(entryTime(longest))) : 'No trip recorded yet';
+}
+
 // Ride statistics: saved GPS/manual trip records only; meter adjustments are separate.
 function rideDays() {
   const days = {};
@@ -2834,6 +2877,8 @@ function renderAll() {
   renderTransactions();
   renderService();
   renderTripState();
+  renderTripHighlights();
+  renderMonthlyFuelSummary();
   previewFuelCalc();
 }
 
