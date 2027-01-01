@@ -420,6 +420,9 @@
     <h2 style="text-align:center;">Select Location on Map</h2>
     <p id="manualTripMapHint" style="text-align:center;">Tap the map to place the marker.</p>
     <div class="manual-map-actions"><button class="btn btn-outline" id="manualPickFrom" onclick="setManualPickTarget('from')">Set Origin</button><button class="btn btn-outline" id="manualPickTo" onclick="setManualPickTarget('to')">Set Destination</button></div>
+    <label for="manualTripPlaceSearch">Search place for <span id="manualTripSearchTarget">Origin</span></label>
+    <div class="manual-map-actions" style="margin-top:4px;"><input type="search" id="manualTripPlaceSearch" placeholder="Type area, street, building or city" style="flex:1;min-width:0;margin:0;" /><button class="btn btn-primary" onclick="searchManualTripPlace()">Search</button></div>
+    <div id="manualTripSearchResults" style="display:none;max-height:150px;overflow:auto;margin:0 0 10px;"></div>
     <div id="manualTripMap"></div>
     <div class="manual-map-actions"><button class="btn btn-primary" onclick="useMyLocationForManualTrip()">My Current Location</button><button class="btn btn-success" onclick="finishManualTripMap()">Confirm Location</button></div>
     <button class="btn btn-outline" style="margin-top:4px;" onclick="closeManualTripMap()">Back</button>
@@ -2711,10 +2714,52 @@ function updateManualTripPreview() {
 $('manualTripKm').addEventListener('input', updateManualTripPreview);
 function setManualPickTarget(target) {
   manualTripPickTarget = target;
-  $('manualTripMapHint').textContent = target === 'from' ? 'Tap the map to select your Origin.' : 'Tap the map to select your Destination.';
+  $('manualTripMapHint').textContent = target === 'from' ? 'Search for your starting place or tap the map.' : 'Search for your destination or tap the map.';
+  $('manualTripSearchTarget').textContent = target === 'from' ? 'Origin' : 'Destination';
+  $('manualTripPlaceSearch').placeholder = target === 'from' ? 'Search starting place, area or address' : 'Search destination, area or address';
+  $('manualTripPlaceSearch').value = '';
+  $('manualTripSearchResults').style.display = 'none';
   $('manualPickFrom').classList.toggle('btn-primary', target === 'from');
   $('manualPickTo').classList.toggle('btn-primary', target === 'to');
 }
+async function searchManualTripPlace() {
+  const query = $('manualTripPlaceSearch').value.trim();
+  const resultsBox = $('manualTripSearchResults');
+  if (query.length < 2) { $('manualTripMapHint').textContent = 'Please type at least 2 characters to search.'; return; }
+  $('manualTripMapHint').textContent = 'Searching places…';
+  resultsBox.style.display = 'none';
+  resultsBox.textContent = '';
+  try {
+    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=en&q=' + encodeURIComponent(query);
+    const response = await withTimeout(fetch(url, {headers:{'Accept':'application/json'}}), 9000);
+    if (!response.ok) throw new Error('Search service unavailable');
+    const places = await response.json();
+    if (!places.length) { $('manualTripMapHint').textContent = 'No places found. Try a nearby area or a more specific name.'; return; }
+    places.forEach(place => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'btn btn-outline';
+      item.style.cssText = 'display:block;width:100%;text-align:left;margin:4px 0;white-space:normal;font-size:12px;';
+      item.textContent = place.display_name;
+      item.addEventListener('click', () => {
+        const lat = Number(place.lat), lon = Number(place.lon);
+        const name = (place.display_name || '').split(',').slice(0,4).join(',').trim();
+        if (manualTripMap) manualTripMap.setView([lat,lon],16);
+        setManualTripPoint(manualTripPickTarget,lat,lon,name);
+        $('manualTripMapHint').textContent = (manualTripPickTarget === 'from' ? 'Origin' : 'Destination') + ' selected from search. You can adjust the marker on the map.';
+        resultsBox.style.display = 'none';
+      });
+      resultsBox.appendChild(item);
+    });
+    resultsBox.style.display = 'block';
+    $('manualTripMapHint').textContent = 'Select the correct place from the search results.';
+  } catch (error) {
+    $('manualTripMapHint').textContent = 'Place search failed. Check internet and try again, or tap the map.';
+  }
+}
+$('manualTripPlaceSearch').addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); searchManualTripPlace(); }
+});
 async function openManualTripMap(target) {
   setManualPickTarget(target);
   $('manualTripMapScreen').classList.add('show');
