@@ -2722,43 +2722,71 @@ function setManualPickTarget(target) {
   $('manualPickFrom').classList.toggle('btn-primary', target === 'from');
   $('manualPickTo').classList.toggle('btn-primary', target === 'to');
 }
-async function searchManualTripPlace() {
-  const query = $('manualTripPlaceSearch').value.trim();
+let manualTripSearchTimer = null, manualTripSearchSeq = 0, manualTripSearchBias = null;
+function manualTripPlaceTitle(props) {
+  return [props.name, props.housenumber && props.street ? props.housenumber + ' ' + props.street : props.street, props.locality || props.district || props.suburb, props.city || props.town || props.village, props.state, props.country]
+    .filter((v,i,a) => v && a.indexOf(v) === i).join(', ');
+}
+function renderManualTripPlaceResults(features) {
   const resultsBox = $('manualTripSearchResults');
-  if (query.length < 2) { $('manualTripMapHint').textContent = 'Please type at least 2 characters to search.'; return; }
-  $('manualTripMapHint').textContent = 'Searching places…';
-  resultsBox.style.display = 'none';
   resultsBox.textContent = '';
+  if (!features || !features.length) {
+    resultsBox.style.display = 'none';
+    $('manualTripMapHint').textContent = 'No nearby matches found. Try another spelling or add area/city.';
+    return;
+  }
+  features.forEach(feature => {
+    const coords = feature.geometry && feature.geometry.coordinates || [];
+    const lon = Number(coords[0]), lat = Number(coords[1]), name = manualTripPlaceTitle(feature.properties || {});
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || !name) return;
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'btn btn-outline';
+    item.style.cssText = 'display:block;width:100%;text-align:left;margin:3px 0;white-space:normal;font-size:12px;line-height:1.35;';
+    item.textContent = name;
+    item.addEventListener('click', () => {
+      if (manualTripMap) manualTripMap.setView([lat,lon],16);
+      setManualTripPoint(manualTripPickTarget,lat,lon,name);
+      $('manualTripMapHint').textContent = (manualTripPickTarget === 'from' ? 'Origin' : 'Destination') + ' selected. You can adjust the marker on the map.';
+      resultsBox.style.display = 'none';
+      $('manualTripPlaceSearch').value = name;
+    });
+    resultsBox.appendChild(item);
+  });
+  resultsBox.style.display = resultsBox.childElementCount ? 'block' : 'none';
+  $('manualTripMapHint').textContent = 'Choose a suggested place, or keep typing to refine the search.';
+}
+async function searchManualTripPlace() {
+  const query = $('manualTripPlaceSearch').value.trim(), resultsBox = $('manualTripSearchResults');
+  const seq = ++manualTripSearchSeq;
+  if (query.length < 2) { resultsBox.style.display = 'none'; $('manualTripMapHint').textContent = 'Type at least 2 letters to see nearby suggestions.'; return; }
+  $('manualTripMapHint').textContent = 'Finding nearby places…';
   try {
-    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=en&q=' + encodeURIComponent(query);
+    const bias = manualTripSearchBias || (manualTripMap && manualTripMap.getCenter ? manualTripMap.getCenter() : null);
+    let url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(query) + '&limit=8&lang=en';
+    if (bias) url += '&lat=' + encodeURIComponent(bias.lat) + '&lon=' + encodeURIComponent(bias.lng);
     const response = await withTimeout(fetch(url, {headers:{'Accept':'application/json'}}), 9000);
     if (!response.ok) throw new Error('Search service unavailable');
-    const places = await response.json();
-    if (!places.length) { $('manualTripMapHint').textContent = 'No places found. Try a nearby area or a more specific name.'; return; }
-    places.forEach(place => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'btn btn-outline';
-      item.style.cssText = 'display:block;width:100%;text-align:left;margin:4px 0;white-space:normal;font-size:12px;';
-      item.textContent = place.display_name;
-      item.addEventListener('click', () => {
-        const lat = Number(place.lat), lon = Number(place.lon);
-        const name = (place.display_name || '').split(',').slice(0,4).join(',').trim();
-        if (manualTripMap) manualTripMap.setView([lat,lon],16);
-        setManualTripPoint(manualTripPickTarget,lat,lon,name);
-        $('manualTripMapHint').textContent = (manualTripPickTarget === 'from' ? 'Origin' : 'Destination') + ' selected from search. You can adjust the marker on the map.';
-        resultsBox.style.display = 'none';
-      });
-      resultsBox.appendChild(item);
-    });
-    resultsBox.style.display = 'block';
-    $('manualTripMapHint').textContent = 'Select the correct place from the search results.';
+    const data = await response.json();
+    if (seq !== manualTripSearchSeq) return;
+    renderManualTripPlaceResults(data.features || []);
   } catch (error) {
-    $('manualTripMapHint').textContent = 'Place search failed. Check internet and try again, or tap the map.';
+    if (seq === manualTripSearchSeq) {
+      resultsBox.style.display = 'none';
+      $('manualTripMapHint').textContent = 'Location search is temporarily unavailable. Try again or tap the map.';
+    }
   }
 }
+$('manualTripPlaceSearch').addEventListener('input', () => {
+  clearTimeout(manualTripSearchTimer);
+  const query = $('manualTripPlaceSearch').value.trim();
+  manualTripSearchSeq++;
+  if (query.length < 2) { $('manualTripSearchResults').style.display = 'none'; return; }
+  $('manualTripMapHint').textContent = 'Searching nearby suggestions…';
+  manualTripSearchTimer = setTimeout(searchManualTripPlace, 350);
+});
 $('manualTripPlaceSearch').addEventListener('keydown', event => {
-  if (event.key === 'Enter') { event.preventDefault(); searchManualTripPlace(); }
+  if (event.key === 'Enter') { event.preventDefault(); clearTimeout(manualTripSearchTimer); searchManualTripPlace(); }
 });
 async function openManualTripMap(target) {
   setManualPickTarget(target);
@@ -2775,8 +2803,9 @@ async function openManualTripMap(target) {
   if (existing) manualTripMap.setView([existing.lat,existing.lon],15);
   else if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(pos => {
+      manualTripSearchBias = {lat:pos.coords.latitude,lng:pos.coords.longitude};
       if (manualTripMap && $('manualTripMapScreen').classList.contains('show') && !manualTripPoints[target]) manualTripMap.setView([pos.coords.latitude,pos.coords.longitude],15);
-    }, () => {}, {enableHighAccuracy:true,timeout:7000,maximumAge:60000});
+    }, () => { manualTripSearchBias = manualTripMap && manualTripMap.getCenter ? manualTripMap.getCenter() : null; }, {enableHighAccuracy:true,timeout:7000,maximumAge:60000});
   }
 }
 function setManualTripPoint(target, lat, lon, name) {
