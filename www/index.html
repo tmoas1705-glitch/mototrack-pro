@@ -362,6 +362,16 @@
   .manual-point-row { display:flex; align-items:center; gap:8px; margin:8px 0; }
   .manual-point-row .btn { width:auto; flex:none; padding:9px 12px; }
   .manual-point-name { flex:1; min-width:0; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+
+/* Compact app identity and action icons */
+.logo svg { width:32px; height:32px; }
+.lock-logo svg { width:56px; height:56px; }
+.avatar { width:38px; height:38px; font-size:15px; }
+.avatar.big { width:64px; height:64px; font-size:24px; }
+.settings-icon-btn { width:34px; height:34px; border-radius:10px; }
+.settings-icon-btn svg { width:18px; height:18px; }
+.settings-name-btn { width:34px; height:34px; border-radius:10px; }
+.settings-name-btn svg { width:18px; height:18px; }
 </style>
 </head>
 <body>
@@ -552,10 +562,10 @@
     <div class="stat-box"><div class="stat-label">Last trip</div><div class="stat-val" id="lastTripDist">-</div><div class="stat-sub" id="lastTripSub">No trip yet</div></div>
   </div>
 
-  <div class="card"><div class="card-title"><span>Ride Summary — All Time</span></div>
-    <div class="stats-grid" style="margin-bottom:0;">
-      <div class="stat-box"><div class="stat-label">Total Distance Travelled</div><div class="stat-val" id="allTimeRideKm">0.00 km</div><div class="stat-sub">All saved GPS &amp; manual trips</div></div>
-      <div class="stat-box"><div class="stat-label">Longest Single Trip</div><div class="stat-val" id="longestRideKm">0.00 km</div><div class="stat-sub" id="longestRideRoute">No trip recorded yet</div></div>
+  <div class="card"><div class="card-title"><span>Longest Single Trip</span></div>
+    <div class="stat-box" style="margin:0;">
+      <div class="stat-val" id="longestRideKm">0.00 km</div>
+      <div class="stat-sub" id="longestRideRoute">No trip recorded yet</div>
     </div>
   </div>
 
@@ -2887,9 +2897,7 @@ function renderTripState() {
 
 function renderTripHighlights() {
   const trips = (state.trips || []).filter(t => t.type === 'Start/End Trip');
-  const total = trips.reduce((sum,t) => sum + Math.max(0,Number(t.distance) || 0),0);
   const longest = trips.reduce((best,t) => (Number(t.distance) || 0) > (Number(best && best.distance) || 0) ? t : best,null);
-  if ($('allTimeRideKm')) $('allTimeRideKm').textContent = total.toFixed(2) + ' km';
   if ($('longestRideKm')) $('longestRideKm').textContent = longest ? (Number(longest.distance)||0).toFixed(2) + ' km' : '0.00 km';
   if ($('longestRideRoute')) $('longestRideRoute').textContent = longest ? ((longest.from || 'Unknown') + ' → ' + (longest.to || 'Unknown') + ' • ' + fmtDate(entryTime(longest))) : 'No trip recorded yet';
 }
