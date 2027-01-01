@@ -353,6 +353,16 @@
   .fuel-rate-panel input { margin-bottom:0; }
   .fuel-rate-hint { margin-top:9px; color:#91a4bd; font-size:10.5px; line-height:1.45; }
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+  #manualTripMap { height: min(58vh, 440px); min-height: 300px; width:100%; border-radius:12px; border:1px solid var(--border); background:#172238; z-index:1; }
+  .manual-map-actions { display:flex; gap:8px; margin:10px 0; }
+  .manual-map-actions .btn { flex:1; min-width:0; }
+  .manual-point-row { display:flex; align-items:center; gap:8px; margin:8px 0; }
+  .manual-point-row .btn { width:auto; flex:none; padding:9px 12px; }
+  .manual-point-name { flex:1; min-width:0; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+</style>
 </head>
 <body>
 <div id="lockScreen" class="show">
@@ -383,15 +393,26 @@
 <div id="manualTripScreen" class="overlay" style="z-index:9700;">
   <div class="lock-box" style="text-align:left;">
     <h2 style="text-align:center;">Add Manual Trip</h2>
-    <p>Enter a trip you forgot to start recording. Distance will be added to your current meter reading.</p>
+    <p>Select your starting point and destination on the map. The app will calculate road distance; you can adjust KM before saving.</p>
     <label>Trip Date</label><input type="date" id="manualTripDate" />
-    <label>Origin</label><input type="text" id="manualTripFrom" placeholder="Enter starting location" />
-    <label>Destination</label><input type="text" id="manualTripTo" placeholder="Enter destination" />
-    <label>Distance (KM)</label><input type="number" id="manualTripKm" inputmode="decimal" min="0.01" step="0.01" placeholder="e.g. 18.5" />
+    <div class="manual-point-row"><div style="flex:1;min-width:0;"><label>Origin</label><div class="manual-point-name" id="manualTripFromLabel">Not selected</div></div><button class="btn btn-outline" onclick="openManualTripMap('from')">Choose on Map</button></div>
+    <div class="manual-point-row"><div style="flex:1;min-width:0;"><label>Destination</label><div class="manual-point-name" id="manualTripToLabel">Not selected</div></div><button class="btn btn-outline" onclick="openManualTripMap('to')">Choose on Map</button></div>
+    <div class="log-meta" id="manualTripRouteStatus" style="margin:6px 0 10px;">Choose Origin and Destination on the map.</div>
+    <label>Distance (KM) — editable</label><input type="number" id="manualTripKm" inputmode="decimal" min="0.01" step="0.01" placeholder="Calculated from route" />
     <div class="log-meta" id="manualTripMeterPreview" style="margin:2px 0 12px;"></div>
     <div class="lock-err" id="manualTripError"></div>
     <button class="btn btn-success" onclick="saveManualTrip()">Save Trip &amp; Update Meter</button>
     <button class="btn btn-outline" style="margin-top:8px;" onclick="closeManualTrip()">Cancel</button>
+  </div>
+</div>
+<div id="manualTripMapScreen" class="overlay" style="z-index:9800;">
+  <div class="lock-box" style="text-align:left;max-width:520px;">
+    <h2 style="text-align:center;">Select Location on Map</h2>
+    <p id="manualTripMapHint" style="text-align:center;">Tap the map to place the marker.</p>
+    <div class="manual-map-actions"><button class="btn btn-outline" id="manualPickFrom" onclick="setManualPickTarget('from')">Set Origin</button><button class="btn btn-outline" id="manualPickTo" onclick="setManualPickTarget('to')">Set Destination</button></div>
+    <div id="manualTripMap"></div>
+    <div class="manual-map-actions"><button class="btn btn-primary" onclick="useMyLocationForManualTrip()">My Current Location</button><button class="btn btn-success" onclick="finishManualTripMap()">Confirm Location</button></div>
+    <button class="btn btn-outline" style="margin-top:4px;" onclick="closeManualTripMap()">Back</button>
   </div>
 </div>
 
@@ -2658,39 +2679,115 @@ function renderService() {
   $('svHistory').innerHTML = list.length ? list.map(r => `<div class="tx svc"><div class="tx-top"><span>${SV_TYPES[r.type] || esc(r.type)}</span><span>${r.km.toFixed(0)} km</span></div><div class="tx-sub">${fmtDate(r.ts)}${r.type === 'tyre' && r.serial ? ' • Serial: ' + esc(r.serial) : ''}${r.cost ? ' • ' + r.cost.toFixed(0) + ' PKR' : ''}${r.note ? ' • ' + esc(r.note) : ''}</div><div class="tx-act"><button onclick="editService(${r.id})">Edit</button></div></div>`).join('') : '<p class="log-meta">No service records yet.</p>';
 }
 
+let manualTripPoints = { from:null, to:null }, manualTripPickTarget = 'from', manualTripMap = null, manualTripMarkers = {from:null,to:null}, manualTripRouteLine = null;
 function openManualTrip() {
   if (state.activeTrip) return alert('Please finish the active GPS trip before adding a manual trip.');
+  manualTripPoints = {from:null,to:null};
   $('manualTripDate').value = todayStr();
-  $('manualTripFrom').value = '';
-  $('manualTripTo').value = '';
   $('manualTripKm').value = '';
+  $('manualTripFromLabel').textContent = 'Not selected';
+  $('manualTripToLabel').textContent = 'Not selected';
+  $('manualTripRouteStatus').textContent = 'Choose Origin and Destination on the map.';
   $('manualTripError').textContent = '';
   updateManualTripPreview();
   $('manualTripScreen').classList.add('show');
 }
-function closeManualTrip() { $('manualTripScreen').classList.remove('show'); }
+function closeManualTrip() { $('manualTripScreen').classList.remove('show'); closeManualTripMap(); }
 function updateManualTripPreview() {
   const km = Number($('manualTripKm').value || 0);
   $('manualTripMeterPreview').textContent = 'Current meter: ' + Number(state.currentMeter || 0).toFixed(2) + ' km' +
     (km > 0 ? ' → After saving: ' + (Number(state.currentMeter || 0) + km).toFixed(2) + ' km' : '');
 }
 $('manualTripKm').addEventListener('input', updateManualTripPreview);
+function setManualPickTarget(target) {
+  manualTripPickTarget = target;
+  $('manualTripMapHint').textContent = target === 'from' ? 'Tap the map to select your Origin.' : 'Tap the map to select your Destination.';
+  $('manualPickFrom').classList.toggle('btn-primary', target === 'from');
+  $('manualPickTo').classList.toggle('btn-primary', target === 'to');
+}
+async function openManualTripMap(target) {
+  setManualPickTarget(target);
+  $('manualTripMapScreen').classList.add('show');
+  if (!window.L) { $('manualTripMapHint').textContent = 'Map could not load. Check your internet connection and try again.'; return; }
+  if (!manualTripMap) {
+    const initial = [24.8607,67.0011];
+    manualTripMap = L.map('manualTripMap').setView(initial, 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap contributors'}).addTo(manualTripMap);
+    manualTripMap.on('click', e => setManualTripPoint(manualTripPickTarget, e.latlng.lat, e.latlng.lng));
+  }
+  setTimeout(() => { if (manualTripMap) manualTripMap.invalidateSize(); }, 180);
+  const existing = manualTripPoints[target];
+  if (existing) manualTripMap.setView([existing.lat,existing.lon],15);
+  else if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      if (manualTripMap && $('manualTripMapScreen').classList.contains('show') && !manualTripPoints[target]) manualTripMap.setView([pos.coords.latitude,pos.coords.longitude],15);
+    }, () => {}, {enableHighAccuracy:true,timeout:7000,maximumAge:60000});
+  }
+}
+function setManualTripPoint(target, lat, lon, name) {
+  const p = {lat:+lat,lon:+lon,name:name || lat.toFixed(5)+', '+lon.toFixed(5)};
+  manualTripPoints[target] = p;
+  if (manualTripMarkers[target]) manualTripMarkers[target].setLatLng([p.lat,p.lon]);
+  else manualTripMarkers[target] = L.marker([p.lat,p.lon],{draggable:true}).addTo(manualTripMap);
+  manualTripMarkers[target].on('dragend', async e => {
+    const ll=e.target.getLatLng(); setManualTripPoint(target,ll.lat,ll.lng);
+  });
+  const label = target === 'from' ? 'manualTripFromLabel' : 'manualTripToLabel';
+  $(label).textContent = 'Finding place name…';
+  placeName(p.lat,p.lon).then(n => {
+    if (manualTripPoints[target] === p && n) { p.name=n; $(label).textContent=n; }
+    else if (manualTripPoints[target] === p) $(label).textContent=p.name;
+  });
+  updateManualTripRoute();
+}
+function closeManualTripMap() { $('manualTripMapScreen').classList.remove('show'); }
+function finishManualTripMap() {
+  if (!manualTripPoints[manualTripPickTarget]) { $('manualTripMapHint').textContent = 'Tap the map to select this location first.'; return; }
+  closeManualTripMap();
+}
+async function useMyLocationForManualTrip() {
+  if (!navigator.geolocation) { $('manualTripMapHint').textContent='Location is not supported on this device.'; return; }
+  $('manualTripMapHint').textContent='Getting your current location…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    const {latitude,longitude}=pos.coords;
+    if (manualTripMap) manualTripMap.setView([latitude,longitude],16);
+    setManualTripPoint(manualTripPickTarget,latitude,longitude);
+    $('manualTripMapHint').textContent='Current location selected. Tap Confirm Location.';
+  }, err => {$('manualTripMapHint').textContent='Could not get GPS location. Allow Location permission or tap the map manually.';},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+}
+async function updateManualTripRoute() {
+  const a=manualTripPoints.from,b=manualTripPoints.to;
+  if (!a || !b) { $('manualTripRouteStatus').textContent='Select both Origin and Destination on the map.'; return; }
+  $('manualTripRouteStatus').textContent='Calculating road distance…';
+  let km=0, routeCoords=null, routeError=false;
+  try {
+    const url='https://router.project-osrm.org/route/v1/driving/'+a.lon+','+a.lat+';'+b.lon+','+b.lat+'?overview=full&geometries=geojson';
+    const res=await withTimeout(fetch(url),10000), data=await res.json();
+    if (!data.routes || !data.routes[0]) throw new Error('No route');
+    km=data.routes[0].distance/1000; routeCoords=data.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+  } catch(e) { km=haversineKm(a.lat,a.lon,b.lat,b.lon)*1.3; routeError=true; }
+  $('manualTripKm').value=km.toFixed(2);
+  $('manualTripRouteStatus').textContent=routeError ? 'Estimated distance (routing unavailable). You can edit KM below.' : 'Road distance calculated. You can edit KM below.';
+  if (manualTripRouteLine) manualTripRouteLine.remove();
+  if (routeCoords && manualTripMap) manualTripRouteLine=L.polyline(routeCoords,{color:'#38bdf8',weight:4}).addTo(manualTripMap);
+  else if (manualTripMap) manualTripRouteLine=L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:'#38bdf8',weight:4,dashArray:'6 7'}).addTo(manualTripMap);
+  if (manualTripMap && routeCoords) manualTripMap.fitBounds(routeCoords,{padding:[24,24]});
+  updateManualTripPreview();
+}
 function saveManualTrip() {
   if (state.activeTrip) { $('manualTripError').textContent = 'Finish the active GPS trip first.'; return; }
-  const from = $('manualTripFrom').value.trim();
-  const to = $('manualTripTo').value.trim();
+  const a=manualTripPoints.from,b=manualTripPoints.to;
+  const from=a && a.name || '', to=b && b.name || '';
   const km = Number($('manualTripKm').value);
   const dateValue = $('manualTripDate').value || todayStr();
-  if (!from) { $('manualTripError').textContent = 'Please enter the origin.'; return; }
-  if (!to) { $('manualTripError').textContent = 'Please enter the destination.'; return; }
-  if (!Number.isFinite(km) || km <= 0) { $('manualTripError').textContent = 'Please enter a valid distance greater than zero.'; return; }
-  const startMeter = Number(state.currentMeter || 0);
-  const distance = +km.toFixed(2);
-  const endMeter = +(startMeter + distance).toFixed(2);
+  if (!a || !b) { $('manualTripError').textContent = 'Please select both Origin and Destination on the map.'; return; }
+  if (!Number.isFinite(km) || km <= 0) { $('manualTripError').textContent = 'Enter a valid distance greater than zero.'; return; }
+  const startMeter = Number(state.currentMeter || 0), distance = +km.toFixed(2), endMeter = +(startMeter + distance).toFixed(2);
   const tripTs = new Date(dateValue + 'T12:00:00').getTime();
   state.trips.unshift({
     id: Date.now(), ts: tripTs, date: new Date(tripTs).toLocaleString(),
     type: 'Start/End Trip', source: 'manual', from, to,
+    startLat:a.lat,startLon:a.lon,endLat:b.lat,endLon:b.lon,
     startMeter: +startMeter.toFixed(2), endMeter, distance,
     fuelUsed: +(distance / mpl()).toFixed(2), route: ''
   });
@@ -3003,7 +3100,7 @@ setInterval(()=>{if(document.getElementById('driveMode').style.display==='flex')
     </div>
   </div>
 </div>
-<div id="exitScreen" class="overlay" style="z-index:11000;"><div class="lock-box"><div class="app-confirm-icon" aria-label="Motorcycle"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="45" r="9"/><circle cx="49" cy="45" r="9"/><path d="M15 45 25 29h12l12 16M25 29l6 16H15M31 45h10M37 29l5-8h7M42 21l7 24M22 29l-4-6h11l7 6"/></svg></div><h2>Exit MotoTrack Pro?</h2><p id="exitText">Do you want to close the app?</p><div class="app-confirm-actions"><button class="btn btn-outline" onclick="cancelExit()">Stay in App</button><button class="btn btn-danger" onclick="confirmExit()">Exit App</button></div></div></div>
+<div id="exitScreen" class="overlay" style="z-index:11000;"><div class="lock-box"><div class="lock-logo"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" aria-label="MotoTrack Pro"><defs><linearGradient id="exitLogoGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#exitLogoGradient)"/><g transform="translate(54 56) scale(0.5) translate(-95 -70)"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="45" cy="84" r="24" stroke-width="8"/><circle cx="155" cy="84" r="24" stroke-width="8"/><line x1="136" y1="48" x2="155" y2="84" stroke-width="7"/><line x1="45" y1="84" x2="80" y2="72" stroke-width="7"/><polyline points="128,38 138,32 150,34" stroke-width="6"/></g><g fill="#fff"><circle cx="45" cy="84" r="5"/><circle cx="155" cy="84" r="5"/><path d="M30 62 L38 52 Q58 47 82 51 L92 44 Q108 32 128 37 L140 41 L148 50 L140 60 L128 62 L120 78 L82 82 L64 72 L40 70 Z"/></g></g></svg></div><h2>Exit MotoTrack Pro?</h2><p id="exitText">Do you want to close the app?</p><div class="app-confirm-actions"><button class="btn btn-outline" onclick="cancelExit()">Stay in App</button><button class="btn btn-danger" onclick="confirmExit()">Exit App</button></div></div></div>
 <script>
 function cancelExit(){ $('exitScreen').classList.remove('show'); }
 function askExit(){
