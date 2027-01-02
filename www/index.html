@@ -1965,7 +1965,7 @@ async function deriveBackupKey(bike, mobile, salt) {
 }
 async function makeBackup() {
   if (!state.bikeNo || normMobile(state.mobile).length < 10) throw new Error('Complete your profile first (the bike number and mobile number protect the backup).');
-  const data = { v: 1, at: Date.now(), state: { ...state, activeTrip: null, trips: state.trips.map(t => { const c = { ...t }; delete c.route; return c; }) }, auth: auth ? { ...auth, bio: false } : null };
+  const data = { v: 1, at: Date.now(), state: { ...state, activeTrip: null }, auth: auth ? { ...auth, bio: false } : null };
   let bytes = new TextEncoder().encode(JSON.stringify(data));
   let flag = 0;
   if (typeof CompressionStream === 'function') { try { bytes = await streamBytes(bytes, new CompressionStream('gzip')); flag = 1; } catch (e) {} }
