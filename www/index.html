@@ -73,7 +73,9 @@
   .brand h1 { font-size:18px; font-weight:800; color:#fff; }
   .brand p { font-size:12px; color:var(--primary); font-weight:600; margin-top:2px; }
   .badge { background:rgba(56,189,248,.14); color:var(--primary); border:1px solid rgba(56,189,248,.35); padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700; }
-  .tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin-bottom:14px; }
+  .tabs { position:fixed; left:0; right:0; bottom:0; z-index:8000; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin:0; padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px)); background:rgba(11,17,32,.97); border-top:1px solid var(--border); box-shadow:0 -5px 18px rgba(0,0,0,.22); }
+body { padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)); }
+.tab-btn { padding:9px 3px; border-radius:9px; font-size:11px; }
   .tab-btn { background:var(--card); color:var(--muted); border:1px solid var(--border); padding:10px 4px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; }
   .tab-btn.active { background:var(--primary); color:#082f49; border-color:var(--primary); }
   .settings-icon-btn { width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:11px;background:rgba(56,189,248,.12);color:var(--primary);cursor:pointer;flex:none; }
@@ -1378,7 +1380,7 @@ function previewFuelCalc() {
 
 function generateSlipId() {
   const used = state.fuels.map(f => parseInt((String(f.slipId).match(/-(\d+)\//) || [])[1], 10) || 0);
-  const seq = String(Math.max(0, ...used) + 1).padStart(3, '0');
+  const seq = String(Math.max(0, ...used) + 1);
   const yy = String(new Date().getFullYear()).slice(-2);
   return `${state.slipPrefix || derivedPrefix(state.bikeNo)}-${seq}/${yy}`;
 }
@@ -1423,10 +1425,10 @@ function renderSlip(e) {
     <div class="slip-head">MOTOTRACK PRO FUEL SLIP<br>${e.slipId} • ${e.bikeNo}</div>
     <div class="slip-row"><span>Date:</span><span>${e.date}</span></div>
     <div class="slip-row"><span>Mode:</span><span>${e.mode}</span></div>
+    <div class="slip-row"><span>Transaction No:</span><span>${e.slipId}</span></div>
     <div class="slip-row"><span>Odometer:</span><span>${e.meter.toFixed(2)} km</span></div>
     <div class="slip-row"><span>Fuel Rate:</span><span>${e.rate.toFixed(2)} PKR/L</span></div>
     <div class="slip-row"><span>Own Paid:</span><span>${e.own.toFixed(2)} PKR</span></div>
-    <div class="slip-row"><span>Relief:</span><span>${e.relief.toFixed(2)} PKR</span></div>
     <div class="slip-total">
       <div class="slip-row"><span>Total Value:</span><span>${e.total.toFixed(2)} PKR</span></div>
       <div class="slip-row"><span>Liters Filled:</span><span>${e.liters.toFixed(2)} L</span></div>
@@ -1489,7 +1491,6 @@ function slipText(f) {
     'Odometer: ' + f.meter.toFixed(2) + ' km',
     'Fuel Rate: ' + f.rate.toFixed(2) + ' PKR/L',
     'Own Paid: ' + f.own.toFixed(2) + ' PKR',
-    'Relief: ' + f.relief.toFixed(2) + ' PKR',
     'Total Value: ' + f.total.toFixed(2) + ' PKR',
     'Liters: ' + f.liters.toFixed(2) + ' L',
     'Eff. Own Cost: ' + f.effOwnCost.toFixed(2) + ' PKR/L'
@@ -1502,7 +1503,7 @@ function slipSvg(f) {
   const W = 720;
   const rows = [
     ['Date', f.date], ['Mode', f.mode], ['Odometer', f.meter.toFixed(2) + ' km'],
-    ['Fuel Rate', f.rate.toFixed(2) + ' PKR/L'], ['Own Paid', f.own.toFixed(2) + ' PKR'], ['Relief / Company', f.relief.toFixed(2) + ' PKR']
+    ['Fuel Rate', f.rate.toFixed(2) + ' PKR/L'], ['Own Paid', f.own.toFixed(2) + ' PKR'], ['Transaction No.', f.slipId]
   ];
   const sums = [
     ['Liters Filled', f.liters.toFixed(2) + ' L'], ['Effective Own Cost', f.effOwnCost.toFixed(2) + ' PKR/L'], ['Est. Range (' + (state.mileage || '-') + ' km/L)', f.estRange.toFixed(2) + ' km']
