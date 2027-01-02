@@ -2425,7 +2425,7 @@ function migrateData() {
   const prefix = state.slipPrefix || derivedPrefix(state.bikeNo) || 'FUEL';
   const nextByYear = {};
   state.fuels.forEach(f => {
-    const match = String(f.slipId || '').match(/-(\\d+)\\/(\\d{2})$/);
+    const match = String(f.slipId || '').match(/-(\d+)\/(\d{2})$/);
     if (match) {
       const yy = match[2], seq = parseInt(match[1], 10) || 0;
       nextByYear[yy] = Math.max(nextByYear[yy] || 0, seq);
