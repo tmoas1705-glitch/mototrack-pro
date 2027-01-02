@@ -411,7 +411,8 @@ body { padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)); }
     <label>Trip Date</label><input type="date" id="manualTripDate" />
     <div class="manual-point-row"><div style="flex:1;min-width:0;"><label>Origin</label><div class="manual-point-name" id="manualTripFromLabel">Not selected</div></div><button class="btn btn-outline" onclick="openManualTripMap('from')">Choose on Map</button></div>
     <div class="manual-point-row"><div style="flex:1;min-width:0;"><label>Destination</label><div class="manual-point-name" id="manualTripToLabel">Not selected</div></div><button class="btn btn-outline" onclick="openManualTripMap('to')">Choose on Map</button></div>
-    <div class="log-meta" id="manualTripRouteStatus" style="margin:6px 0 10px;">Choose Origin and Destination on the map.</div>
+    <div class="log-meta" id="manualTripRouteStatus" style="margin:6px 0 3px;">Choose Origin and Destination on the map.</div>
+    <div class="log-meta" id="manualTripRouteEta" style="margin:0 0 10px;font-weight:800;color:#7dd3fc;"></div>
     <label>Distance (KM) — editable</label><input type="number" id="manualTripKm" inputmode="decimal" min="0.01" step="0.01" placeholder="Calculated from route" />
     <div class="log-meta" id="manualTripMeterPreview" style="margin:2px 0 12px;"></div>
     <div class="lock-err" id="manualTripError"></div>
@@ -2726,6 +2727,7 @@ function openManualTrip() {
   $('manualTripFromLabel').textContent = 'Not selected';
   $('manualTripToLabel').textContent = 'Not selected';
   $('manualTripRouteStatus').textContent = 'Choose Origin and Destination on the map.';
+  $('manualTripRouteEta').textContent = '';
   $('manualTripError').textContent = '';
   updateManualTripPreview();
   $('manualTripScreen').classList.add('show');
@@ -2748,7 +2750,7 @@ function setManualPickTarget(target) {
   $('manualPickFrom').classList.toggle('btn-primary', target === 'from');
   $('manualPickTo').classList.toggle('btn-primary', target === 'to');
 }
-let manualTripSearchTimer = null, manualTripSearchSeq = 0, manualTripSearchBias = null;
+let manualTripSearchTimer = null, manualTripSearchSeq = 0, manualTripSearchBias = null, manualTripRouteSeq = 0;
 function renderManualTripQuickPlaces() {
   const box = $('manualTripQuickPlaces');
   if (!box) return;
@@ -2873,6 +2875,7 @@ $('manualTripPlaceSearch').addEventListener('keydown', event => {
 async function openManualTripMap(target) {
   setManualPickTarget(target);
   $('manualTripMapScreen').classList.add('show');
+  setTimeout(() => { if ($('manualTripMapScreen').classList.contains('show')) $('manualTripPlaceSearch').focus(); }, 350);
   if (!window.L) { $('manualTripMapHint').textContent = 'Map could not load. Check your internet connection and try again.'; return; }
   if (!manualTripMap) {
     const initial = [24.8607,67.0011];
@@ -2905,6 +2908,14 @@ function setManualTripPoint(target, lat, lon, name) {
     else if (manualTripPoints[target] === p) $(label).textContent=p.name;
   });
   updateManualTripRoute();
+  if (target === 'from' && !manualTripPoints.to) {
+    $('manualTripMapHint').textContent = 'Origin selected. Now enter your Destination below.';
+    setTimeout(() => {
+      if (!$('manualTripMapScreen').classList.contains('show') || manualTripPoints.to) return;
+      setManualPickTarget('to');
+      $('manualTripPlaceSearch').focus();
+    }, 300);
+  }
 }
 function closeManualTripMap() { $('manualTripMapScreen').classList.remove('show'); }
 function finishManualTripMap() {
@@ -2923,17 +2934,31 @@ async function useMyLocationForManualTrip() {
 }
 async function updateManualTripRoute() {
   const a=manualTripPoints.from,b=manualTripPoints.to;
-  if (!a || !b) { $('manualTripRouteStatus').textContent='Select both Origin and Destination on the map.'; return; }
-  $('manualTripRouteStatus').textContent='Calculating road distance…';
-  let km=0, routeCoords=null, routeError=false;
+  const requestId=++manualTripRouteSeq;
+  if (!a || !b) {
+    $('manualTripRouteStatus').textContent='Select both Origin and Destination on the map.';
+    $('manualTripRouteEta').textContent='';
+    return;
+  }
+  $('manualTripRouteStatus').textContent='Calculating road distance and travel time…';
+  $('manualTripRouteEta').textContent='';
+  let km=0, durationMin=0, routeCoords=null, routeError=false;
   try {
     const url='https://router.project-osrm.org/route/v1/driving/'+a.lon+','+a.lat+';'+b.lon+','+b.lat+'?overview=full&geometries=geojson';
     const res=await withTimeout(fetch(url),10000), data=await res.json();
     if (!data.routes || !data.routes[0]) throw new Error('No route');
-    km=data.routes[0].distance/1000; routeCoords=data.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
-  } catch(e) { km=haversineKm(a.lat,a.lon,b.lat,b.lon)*1.3; routeError=true; }
+    km=data.routes[0].distance/1000;
+    durationMin=data.routes[0].duration/60;
+    routeCoords=data.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+  } catch(e) {
+    km=haversineKm(a.lat,a.lon,b.lat,b.lon)*1.3;
+    durationMin=(km/25)*60;
+    routeError=true;
+  }
+  if (requestId !== manualTripRouteSeq || manualTripPoints.from !== a || manualTripPoints.to !== b) return;
   $('manualTripKm').value=km.toFixed(2);
-  $('manualTripRouteStatus').textContent=routeError ? 'Estimated distance (routing unavailable). You can edit KM below.' : 'Road distance calculated. You can edit KM below.';
+  $('manualTripRouteStatus').textContent=routeError ? 'Estimated route distance (routing service unavailable). You can edit KM below.' : 'Road route calculated. You can edit KM below.';
+  $('manualTripRouteEta').textContent=(routeError ? 'Estimated travel time: ' : 'Approx. travel time: ') + Math.max(1,Math.round(durationMin)) + ' min';
   if (manualTripRouteLine) manualTripRouteLine.remove();
   if (routeCoords && manualTripMap) manualTripRouteLine=L.polyline(routeCoords,{color:'#38bdf8',weight:4}).addTo(manualTripMap);
   else if (manualTripMap) manualTripRouteLine=L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:'#38bdf8',weight:4,dashArray:'6 7'}).addTo(manualTripMap);
