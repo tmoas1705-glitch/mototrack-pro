@@ -2420,6 +2420,25 @@ function migrateData() {
   if (!state.svInterval || state.svInterval === defaultState.svInterval) { state.svInterval = { oil: 0, tune: 0, filter: 0, brake: 0 }; changed = true; }
   state.fuels.forEach(f => { if (!f.ts) { f.ts = entryTime(f); changed = true; } });
   state.trips.forEach(t => { if (!t.ts) { t.ts = entryTime(t); changed = true; } });
+
+  // One-time legacy fuel-slip migration: preserve existing IDs and assign IDs only to records that lack one.
+  const prefix = state.slipPrefix || derivedPrefix(state.bikeNo) || 'FUEL';
+  const nextByYear = {};
+  state.fuels.forEach(f => {
+    const match = String(f.slipId || '').match(/-(\\d+)\\/(\\d{2})$/);
+    if (match) {
+      const yy = match[2], seq = parseInt(match[1], 10) || 0;
+      nextByYear[yy] = Math.max(nextByYear[yy] || 0, seq);
+    }
+  });
+  state.fuels.slice().sort((a,b) => (Number(a.ts)||entryTime(a)) - (Number(b.ts)||entryTime(b))).forEach(f => {
+    if (f.slipId && String(f.slipId).trim()) return;
+    const d = new Date(Number(f.ts) || entryTime(f));
+    const yy = String(d.getFullYear()).slice(-2);
+    nextByYear[yy] = (nextByYear[yy] || 0) + 1;
+    f.slipId = prefix + '-' + nextByYear[yy] + '/' + yy;
+    changed = true;
+  });
   if (changed) persistState();
 }
 
