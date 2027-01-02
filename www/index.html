@@ -777,7 +777,7 @@ body { padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)); }
 
 <script>
 const STORAGE_KEY = 'mototrack_pro_v1';
-const defaultState = { ownerName:'', bikeNo:'', slipPrefix:'', mileage:0, regDate:'', mobile:'', cnic:'', profileDone:false, services:[], svInterval:{ oil:0, tune:0, filter:0, brake:0 }, defaultRate:311, rateValue:311, rateDay:'2026-12-16', rateSource:'', rateAsOf:'', rateFetchedAt:0, avatar:'', backupRemind:true, currentMeter:0, activeTrip:null, trips:[], fuels:[], savedPlaces:[] };
+const defaultState = { ownerName:'', bikeNo:'', slipPrefix:'', mileage:0, regDate:'', mobile:'', cnic:'', profileDone:false, services:[], svInterval:{ oil:0, tune:0, filter:0, brake:0 }, svReminderDays:2, svOilReminderDueSince:0, svOilReminderKey:'', svOilReminderScheduleKey:'', defaultRate:311, rateValue:311, rateDay:'2026-12-16', rateSource:'', rateAsOf:'', rateFetchedAt:0, avatar:'', backupRemind:true, currentMeter:0, activeTrip:null, trips:[], fuels:[], savedPlaces:[] };
 function mpl() { return state.mileage > 0 ? state.mileage : 1; }
 function titleCase(t) { return String(t || '').replace(/(^|[\s\-'’.])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }
 function capName(el) {
@@ -1878,6 +1878,7 @@ function unlockApp() {
   if (!state.profileDone) showSetup();
   setTimeout(checkBackupDue, 700);
   scheduleBackupReminders();
+  setTimeout(() => syncOilNotifications(), 900);
   // The Drive prompt is shown only after unlock and only while the app is open.
   // Start the background detector once permissions are granted. It continues while the app is backgrounded or screen is off.
   setTimeout(startAutoTripDetection, 1200);
@@ -2668,6 +2669,12 @@ function setSvInterval(type, val) {
   state.svInterval = state.svInterval || {};
   state.svInterval[type] = Math.max(0, parseFloat(val) || 0);
   persistState(); renderService();
+  if (type === 'oil') syncOilNotifications(true);
+}
+function setSvReminderDays(val) {
+  const days = Math.max(1, Math.min(30, Math.round(Number(val) || 2)));
+  state.svReminderDays = days;
+  persistState(); renderService(); syncOilNotifications(true);
 }
 function addService(type) { serviceForm(null, type || 'oil'); }
 function editService(id) { const r = (state.services || []).find(x => x.id === id); if (r) serviceForm(r); }
@@ -2697,6 +2704,83 @@ function serviceForm(rec, type) {
     deleteMsg: 'Delete this service record?'
   });
 }
+const OIL_REMINDER_ID_START = 64100;
+const OIL_REMINDER_COUNT = 90;
+let oilReminderSyncBusy = false;
+async function syncOilNotifications(force) {
+  if (oilReminderSyncBusy || !unlocked || !state.profileDone) return;
+  const ln = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications;
+  if (!ln || typeof ln.schedule !== 'function' || typeof ln.cancel !== 'function') return;
+  oilReminderSyncBusy = true;
+  try {
+    const last = svLast('oil');
+    const interval = Number(state.svInterval && state.svInterval.oil) || 0;
+    const days = Math.max(1, Math.min(30, Math.round(Number(state.svReminderDays) || 2)));
+    const configKey = last ? [last.id, last.ts, last.km, interval, days].join('|') : ['none', interval, days].join('|');
+    const ids = Array.from({length: OIL_REMINDER_COUNT}, (_, i) => ({id: OIL_REMINDER_ID_START + i}));
+    if (state.svOilReminderKey !== configKey) {
+      try { await ln.cancel({notifications: ids}); } catch (e) {}
+      state.svOilReminderKey = configKey;
+      state.svOilReminderDueSince = 0;
+      state.svOilReminderScheduleKey = '';
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    const targetKm = last && interval > 0 ? Number(last.km) + interval : Infinity;
+    const due = !!(last && interval > 0 && Number(state.currentMeter) >= targetKm);
+    if (!due) {
+      if (state.svOilReminderDueSince || state.svOilReminderScheduleKey) {
+        try { await ln.cancel({notifications: ids}); } catch (e) {}
+        state.svOilReminderDueSince = 0;
+        state.svOilReminderScheduleKey = '';
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+      return;
+    }
+    if (!state.svOilReminderDueSince) {
+      state.svOilReminderDueSince = Date.now();
+      state.svOilReminderScheduleKey = '';
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    const scheduleKey = configKey + '|due|' + state.svOilReminderDueSince;
+    let shouldSchedule = !!force || state.svOilReminderScheduleKey !== scheduleKey;
+    if (!shouldSchedule && typeof ln.getPending === 'function') {
+      try {
+        const pending = await ln.getPending();
+        const remaining = (pending.notifications || []).filter(n => Number(n.id) >= OIL_REMINDER_ID_START && Number(n.id) < OIL_REMINDER_ID_START + OIL_REMINDER_COUNT).length;
+        if (remaining < 20) shouldSchedule = true;
+      } catch (e) {}
+    }
+    if (!shouldSchedule) return;
+    const permission = await ln.checkPermissions();
+    if (!permission || permission.display !== 'granted') {
+      const requested = await ln.requestPermissions();
+      if (!requested || requested.display !== 'granted') return;
+    }
+    try { await ln.cancel({notifications: ids}); } catch (e) {}
+    const notifications = [];
+    const now = Date.now();
+    const firstAt = Number(state.svOilReminderDueSince) + 15000;
+    const step = days * 86400000;
+    const sequence = Math.max(0, Math.ceil((now + 1000 - firstAt) / step));
+    for (let i = 0; i < OIL_REMINDER_COUNT; i++) {
+      const at = new Date(firstAt + (sequence + i) * step);
+      if (at.getTime() <= now + 1000) continue;
+      notifications.push({
+        id: OIL_REMINDER_ID_START + i,
+        title: 'MotoTrack Pro — Oil Change Due',
+        body: 'Oil change is due. Target: ' + targetKm.toFixed(0) + ' km. Current meter: ' + Number(state.currentMeter).toFixed(0) + ' km. Please change the engine oil.',
+        schedule: {at, allowWhileIdle: true}
+      });
+    }
+    if (notifications.length) await ln.schedule({notifications});
+    state.svOilReminderScheduleKey = scheduleKey;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  } catch (e) {
+    console.warn('Oil change reminders could not be scheduled:', e);
+  } finally {
+    oilReminderSyncBusy = false;
+  }
+}
 function renderService() {
   const cards = SV_MAIN.map(type => {
     const last = svLast(type), iv = (state.svInterval && state.svInterval[type]) || 0;
@@ -2711,7 +2795,9 @@ function renderService() {
         since += ' • next at ' + (last.km + iv).toFixed(0) + ' km';
       } else chip = '<span class="sv-chip sv-none">Done</span>';
     }
-    return `<div class="sv-card"><div class="sv-head"><span>${SV_TYPES[type]}</span>${chip}</div><div class="sv-last">${lastTxt}</div><div class="sv-since">${since}</div><div class="row"><button class="btn btn-success btn-sm" onclick="addService('${type}')">Add record</button><input type="text" inputmode="numeric" placeholder="Remind every (km)" value="${iv || ''}" onchange="setSvInterval('${type}', this.value)" style="margin-bottom:0;font-size:13px;padding:9px 10px;" /></div></div>`;
+    const reminderSetting = type === 'oil' ? '<div class="sv-since" style="margin-top:8px;">Repeat notification every (days)<input type="number" min="1" max="30" step="1" value="' + Math.max(1, Number(state.svReminderDays) || 2) + '" onchange="setSvReminderDays(this.value)" style="margin:5px 0 0;font-size:13px;padding:9px 10px;" /></div>' : '';
+    if (type === 'oil' && last && iv > 0 && state.currentMeter >= last.km + iv) since += ' • reminder every ' + Math.max(1, Number(state.svReminderDays) || 2) + ' days until oil change';
+    return `<div class="sv-card"><div class="sv-head"><span>${SV_TYPES[type]}</span>${chip}</div><div class="sv-last">${lastTxt}</div><div class="sv-since">${since}</div>${reminderSetting}<div class="row"><button class="btn btn-success btn-sm" onclick="addService('${type}')">Add record</button><input type="text" inputmode="numeric" placeholder="Remind every (km)" value="${iv || ''}" onchange="setSvInterval('${type}', this.value)" style="margin-bottom:0;font-size:13px;padding:9px 10px;" /></div></div>`;
   }).join('');
   $('svCards').innerHTML = cards;
   const list = (state.services || []).slice().sort((a, b) => b.ts - a.ts);
@@ -3162,6 +3248,7 @@ function renderAll() {
   renderRate();
   renderTransactions();
   renderService();
+  syncOilNotifications();
   renderTripState();
   renderTripHighlights();
   renderMonthlyFuelSummary();
