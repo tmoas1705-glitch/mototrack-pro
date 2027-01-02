@@ -2768,7 +2768,7 @@ async function syncOilNotifications(force) {
       notifications.push({
         id: OIL_REMINDER_ID_START + i,
         title: 'MotoTrack Pro — Oil Change Due',
-        body: 'Oil change is due. Target: ' + targetKm.toFixed(0) + ' km. Current meter: ' + Number(state.currentMeter).toFixed(0) + ' km. Please change the engine oil.',
+        body: 'Oil change is due at ' + targetKm.toFixed(0) + ' km. Please change the engine oil and save a new Oil Change record in MotoTrack Pro.',
         schedule: {at, allowWhileIdle: true}
       });
     }
@@ -3261,7 +3261,7 @@ if (state.activeTrip) startGpsWatch();
 $('fuelRateInput').value = state.defaultRate;
 scheduleMidnight();
 $('fuelDateInput').value = nowLocalInput();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { maybeAutoRate(); renderRate(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { maybeAutoRate(); renderRate(); if (unlocked) syncOilNotifications(); } });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && unlocked && !state.activeTrip) setTimeout(restartAutoTripDetection, 900);
 });
@@ -3272,8 +3272,9 @@ try {
   const appLifecycle = plugin('App');
   if (appLifecycle && typeof appLifecycle.addListener === 'function') {
     appLifecycle.addListener('appStateChange', info => {
-      if (info && info.isActive && unlocked && !state.activeTrip) {
-        setTimeout(restartAutoTripDetection, 900);
+      if (info && info.isActive && unlocked) {
+        setTimeout(syncOilNotifications, 900);
+        if (!state.activeTrip) setTimeout(restartAutoTripDetection, 900);
       }
     });
   }
